@@ -309,7 +309,7 @@ button { cursor: pointer; }
   flex-direction: column;
 }
 .category-card:hover { transform: translateY(-5px); box-shadow: var(--shadow); border-color: #d7b783; }
-.category-art { height: 148px; display: grid; place-items: center; position: relative; overflow: hidden; background: var(--cat-bg); }
+.category-art { height: 156px; display: block; position: relative; overflow: hidden; background: var(--cat-bg); }
 .category-art:before, .category-art:after { content: ""; position: absolute; border-radius: 50%; border: 1px solid rgba(80, 40, 20, 0.1); }
 .category-art:before { width: 150px; height: 150px; right: -42px; top: -61px; }
 .category-art:after { width: 115px; height: 115px; left: -39px; bottom: -55px; }
@@ -380,15 +380,14 @@ button { cursor: pointer; }
 }
 .product-card:hover { transform: translateY(-4px); box-shadow: var(--shadow); }
 .product-art {
-  height: 205px;
-  display: grid;
-  place-items: center;
+  height: 215px;
+  display: block;
   background: var(--product-bg);
   position: relative;
   overflow: hidden;
   cursor: pointer;
 }
-.product-art img { width: 100%; height: 100%; object-fit: cover; display: block; position: relative; z-index: 1; transition: transform 0.35s ease; }
+.product-art img { width: 100%; height: 215px; object-fit: cover; display: block; position: relative; z-index: 1; transition: transform 0.35s ease; }
 .product-card:hover .product-art img { transform: scale(1.04); }
 .product-art:before {
   content: "";
@@ -408,7 +407,18 @@ button { cursor: pointer; }
 
 .product-body { padding: 15px; display: flex; flex-direction: column; flex: 1; }
 .product-category { color: #8c693a; text-transform: uppercase; font-size: 9.5px; font-weight: 800; letter-spacing: 1.1px; }
-.product-title { font-family: 'Playfair Display', serif; font-size: 17px; line-height: 1.25; margin: 5px 0 3px; cursor: pointer; }
+.product-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 17px;
+  line-height: 1.25;
+  min-height: 42px;
+  margin: 5px 0 3px;
+  cursor: pointer;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
 .product-title:hover { color: var(--wine); }
 .product-description { font-size: 12px; line-height: 1.5; color: var(--muted); min-height: 36px; margin: 4px 0 10px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .product-meta { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 8px; margin-top: auto; padding-top: 4px; }
@@ -670,10 +680,12 @@ button { cursor: pointer; }
   .section { padding: 54px 0; }
   .category-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
   .category-art { height: 118px; }
+  .category-art img { height: 118px; }
   .category-art span { font-size: 50px; }
   .heading-row { align-items: flex-start; flex-direction: column; gap: 10px; }
   .product-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
-  .product-art { height: 145px; }
+  .product-art { height: 155px; }
+  .product-art img { height: 155px; }
   .product-emoji { font-size: 62px; }
   .product-body { padding: 11px; }
   .product-actions { grid-template-columns: 1fr; }
@@ -863,11 +875,12 @@ button { cursor: pointer; }
 .story-media-frame img { width: 100%; max-height: 240px; object-fit: cover; border-radius: 6px; margin-top: 16px; border: 1px solid rgba(217,172,97,0.4); }
 .gift-art img { width: 100%; height: 100%; object-fit: cover; position: relative; z-index: 2; }
 
-.category-art img { width: 100%; height: 100%; object-fit: cover; position: relative; z-index: 1; transition: transform 0.35s ease; }
+.category-art img { width: 100%; height: 156px; object-fit: cover; display: block; position: relative; z-index: 1; transition: transform 0.35s ease; }
 .category-card:hover .category-art img { transform: scale(1.06); }
 .cat-monogram {
   width: 66px;
   height: 66px;
+  margin: 45px auto;
   border-radius: 50%;
   border: 1.5px solid var(--gold);
   background: var(--maroon);
@@ -892,8 +905,9 @@ button { cursor: pointer; }
   border: 1px dashed rgba(75, 16, 24, 0.28);
   background: rgba(255, 253, 249, 0.78);
   border-radius: 4px;
-  width: 78%;
-  min-height: 98px;
+  width: calc(100% - 28px);
+  height: calc(100% - 28px);
+  margin: 14px auto;
 }
 .img-req-badge {
   font-size: 9px;

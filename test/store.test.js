@@ -22,8 +22,8 @@ describe('Dakshayini Dry Fruits E-commerce API & E2E Tests', () => {
     process.env.NODE_ENV = 'test';
     process.env.JWT_SECRET = 'test-secret-with-more-than-32-characters-12345';
     process.env.ADMIN_EMAIL = 'admin@dakshayini.local';
-    process.env.ADMIN_USERNAME = 'dakshayini_admin';
-    process.env.ADMIN_PASSWORD = 'TestAdminPassword123!';
+    process.env.ADMIN_USERNAME = 'admin';
+    process.env.ADMIN_PASSWORD = 'admin@123';
     process.env.DB_FILE = path.join(tmpDir, 'store.json');
     process.env.UPLOADS_DIR = path.join(tmpDir, 'uploads');
     process.env.RAZORPAY_KEY_ID = 'rzp_test_key123';
@@ -163,16 +163,16 @@ describe('Dakshayini Dry Fruits E-commerce API & E2E Tests', () => {
     // Admin login by email AND by username
     const adminLogin = await req('/api/auth/login', {
       method: 'POST',
-      body: { email: 'admin@dakshayini.local', password: 'TestAdminPassword123!' }
+      body: { email: 'admin@dakshayini.local', password: 'admin@123' }
     });
     assert.equal(adminLogin.status, 200);
     adminToken = adminLogin.data.token;
     assert.equal(adminLogin.data.user.role, 'admin');
-    assert.equal(adminLogin.data.user.username, 'dakshayini_admin');
+    assert.equal(adminLogin.data.user.username, 'admin');
 
     const adminUserLogin = await req('/api/auth/login', {
       method: 'POST',
-      body: { email: 'dakshayini_admin', password: 'TestAdminPassword123!' }
+      body: { email: 'admin', password: 'admin@123' }
     });
     assert.equal(adminUserLogin.status, 200);
     assert.equal(adminUserLogin.data.user.email, 'admin@dakshayini.local');

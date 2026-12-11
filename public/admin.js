@@ -21,7 +21,7 @@
           <h2>Store staff sign in</h2>
           <p>Manage products, inventory, orders, enquiries and store configuration.</p>
           <form id="adminLoginForm">
-            <label>Username or Email<input name="email" type="text" required autocomplete="username" placeholder="dakshayini_admin or owner@dakshayinidryfruits.in"></label>
+            <label>Username or Email<input name="email" type="text" required autocomplete="username" placeholder="Enter username or email"></label>
             <label>Password<input name="password" type="password" required autocomplete="current-password" placeholder="Administrator password"></label>
             <div id="adminLoginError" class="modal-error"></div>
             <button class="btn btn-maroon full-btn" type="submit">Sign in to dashboard →</button>

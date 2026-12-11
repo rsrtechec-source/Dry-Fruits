@@ -204,7 +204,7 @@ class StoreManager {
     } else {
       const products = buildCatalogSeedProducts(uid, now).map(p => normaliseExistingProduct(p));
       this.store = {
-        schemaVersion: 5,
+        schemaVersion: 6,
         categories: CATEGORIES.map(c => ({ ...c, active: true })),
         mediaLibrary: [],
         banners: defaultBanners(),
@@ -233,9 +233,9 @@ class StoreManager {
       migrated = true;
     }
 
-    if (!this.store.schemaVersion || this.store.schemaVersion < 5) {
+    if (!this.store.schemaVersion || this.store.schemaVersion < 6) {
       migrated = true;
-      this.store.schemaVersion = 5;
+      this.store.schemaVersion = 6;
       if (!Array.isArray(this.store.categories) || !this.store.categories.length) {
         this.store.categories = CATEGORIES.map(c => ({ ...c, active: true }));
       } else {
@@ -269,9 +269,10 @@ class StoreManager {
         }
       }
       this.store.products = this.store.products.map(p => {
-        if ((!Array.isArray(p.images) || !p.images.length) && p.isSampleData) {
+        const isSeedManaged = !Array.isArray(p.media) || !p.media.length || p.media.every(m => String(m.id || '').startsWith('seed-media-'));
+        if (p.isSampleData && isSeedManaged) {
           const fallbackImg = getDefaultCatalogImage(p.sku, p.categoryId);
-          if (fallbackImg) {
+          if (fallbackImg && p.images?.[0] !== fallbackImg) {
             return normaliseExistingProduct({
               ...p,
               images: [fallbackImg],
@@ -280,9 +281,9 @@ class StoreManager {
                   id: `seed-media-${String(p.sku || p.id).toLowerCase()}`,
                   url: fallbackImg,
                   role: p.categoryId === 'gift-boxes' ? 'GIFT BOX IMAGE' : 'PRIMARY PRODUCT IMAGE',
-                  altText: `${p.name} studio photograph`,
+                  altText: `${p.name} photograph`,
                   sourceType: 'Original Dakshayini Photo',
-                  rightsInfo: 'Dakshayini Dry Fruits Original Studio Catalogue Asset'
+                  rightsInfo: 'Dakshayini Dry Fruits Catalogue Asset'
                 }
               ],
               imageStatus: 'READY'
@@ -350,7 +351,7 @@ class StoreManager {
     }
 
     const adminEmail = emailNorm(process.env.ADMIN_EMAIL || 'admin@dakshayini.local');
-    const adminUsername = clean(process.env.ADMIN_USERNAME || 'dakshayini_admin', 60).toLowerCase();
+    const adminUsername = clean(process.env.ADMIN_USERNAME || 'admin', 60).toLowerCase();
     // Deactivate old starter admin if admin email has been rotated in .env
     if (adminEmail !== 'admin@dakshayini.local') {
       const legacy = this.store.users.find(u => u.email === 'admin@dakshayini.local');
@@ -360,11 +361,12 @@ class StoreManager {
         migrated = true;
       }
     }
+    const configuredPassword = process.env.ADMIN_PASSWORD || '';
     const existingAdmin = this.store.users.find(u => u.email === adminEmail);
     if (!existingAdmin) {
-      const password = process.env.ADMIN_PASSWORD || 'ChangeThisAdminPassword123!';
-      if (password.length < 12 && process.env.NODE_ENV === 'production') {
-        throw new Error('ADMIN_PASSWORD must be at least 12 characters in production.');
+      const password = configuredPassword || 'ChangeThisAdminPassword123!';
+      if (password.length < 8 && process.env.NODE_ENV === 'production') {
+        throw new Error('ADMIN_PASSWORD must be at least 8 characters in production.');
       }
       this.store.users.push({
         id: uid(),
@@ -384,9 +386,21 @@ class StoreManager {
       });
       migrated = true;
       if (!options.silent) console.log(`Seeded admin account: ${adminEmail} (${adminUsername})`);
-    } else if (!existingAdmin.username && adminUsername) {
-      existingAdmin.username = adminUsername;
-      migrated = true;
+    } else {
+      if (adminUsername && existingAdmin.username !== adminUsername) {
+        existingAdmin.username = adminUsername;
+        migrated = true;
+      }
+      if (configuredPassword && !(await bcrypt.compare(configuredPassword, existingAdmin.passwordHash))) {
+        if (configuredPassword.length < 8 && process.env.NODE_ENV === 'production') {
+          throw new Error('ADMIN_PASSWORD must be at least 8 characters in production.');
+        }
+        existingAdmin.passwordHash = await bcrypt.hash(configuredPassword, 12);
+        existingAdmin.tokenVersion = (existingAdmin.tokenVersion || 1) + 1;
+        existingAdmin.updatedAt = now();
+        migrated = true;
+        if (!options.silent) console.log(`Synced admin credentials from environment: ${adminEmail} (${adminUsername})`);
+      }
     }
 
     if (migrated) {

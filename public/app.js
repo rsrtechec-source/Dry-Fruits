@@ -245,7 +245,7 @@ function productCardHtml(p) {
     ? `<img src="${esc(p.images[0])}" alt="${esc(p.media?.[0]?.altText || p.name)}" loading="lazy">`
     : `<div class="img-required-box"><span class="img-req-badge">IMAGE REQUIRED</span><small>${esc(p.sku || c.name)}</small></div>`;
   const variantNote = p.variants && p.variants.length > 1 ? `${p.variants.length} packs · ${p.weight}` : (p.weight || '');
-  const perKgLabel = p.pricePerKg ? ` · ₹${p.pricePerKg}/kg` : '';
+  const perKgLabel = p.pricePerKg && p.categoryId !== 'gift-boxes' ? ` · ₹${p.pricePerKg}/kg` : '';
   const discPct = p.compareAtPrice > p.price ? Math.round(((p.compareAtPrice - p.price) / p.compareAtPrice) * 100) : 0;
 
   return `
@@ -776,7 +776,9 @@ function showAuth(mode = 'login', admin = false) {
     <form id="authForm">
       <input type="hidden" name="mode" value="${mode}">
       ${mode === 'register' && !admin ? '<label>Your name<input name="name" required minlength="2" placeholder="Full name"></label>' : ''}
-      <label>Email address<input name="email" type="email" required autocomplete="username" placeholder="you@example.com"></label>
+      ${admin || mode === 'login'
+        ? '<label>Username or Email<input name="email" type="text" required autocomplete="username" placeholder="Username or email"></label>'
+        : '<label>Email address<input name="email" type="email" required autocomplete="username" placeholder="you@example.com"></label>'}
       ${mode === 'register' && !admin ? '<label>Phone number<input name="phone" placeholder="10-digit mobile"></label>' : ''}
       <label>Password<input name="password" type="password" required minlength="${mode === 'register' ? 8 : 1}" autocomplete="${mode === 'register' ? 'new-password' : 'current-password'}" placeholder="${mode === 'register' ? 'At least 8 characters' : 'Your password'}"></label>
       <div id="authError" class="modal-error"></div>
