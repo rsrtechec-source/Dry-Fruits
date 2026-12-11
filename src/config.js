@@ -96,20 +96,32 @@ function getConfig() {
   if (isProd && (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32)) {
     throw new Error('Set JWT_SECRET to a random secret of at least 32 characters in production.');
   }
+  const rawCors = process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',').map(s => s.trim()).filter(Boolean) : [];
+  const frontendUrl = clean(process.env.FRONTEND_URL || '', 300);
+  if (frontendUrl && !rawCors.includes(frontendUrl)) {
+    rawCors.push(frontendUrl);
+  }
+  const databaseUrl = String(process.env.DATABASE_URL || '').trim();
+  const smtpHost = clean(process.env.EMAIL_HOST || process.env.SMTP_HOST || '', 200);
+  const smtpUser = clean(process.env.EMAIL_USER || process.env.SMTP_USER || '', 200);
   return {
     rootDir: ROOT_DIR,
     publicDir: path.join(ROOT_DIR, 'public'),
     dbFile: path.resolve(ROOT_DIR, process.env.DB_FILE || './data/store.json'),
     uploadsDir: path.resolve(ROOT_DIR, process.env.UPLOADS_DIR || './data/uploads'),
+    databaseUrl,
+    usePostgres: Boolean(databaseUrl),
     port: Number(process.env.PORT || 3000),
     isProd,
     jwtSecret,
     jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
-    corsOrigins: process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',').map(s => s.trim()).filter(Boolean) : [],
+    corsOrigins: rawCors,
+    frontendUrl,
+    backendUrl: clean(process.env.BACKEND_URL || '', 300),
     razorpayKeyId: clean(process.env.RAZORPAY_KEY_ID || '', 120),
     razorpayKeySecret: clean(process.env.RAZORPAY_KEY_SECRET || '', 160),
     razorpayWebhookSecret: clean(process.env.RAZORPAY_WEBHOOK_SECRET || '', 160),
-    emailProviderConfigured: Boolean(process.env.SMTP_HOST && process.env.SMTP_USER)
+    emailProviderConfigured: Boolean(smtpHost && smtpUser)
   };
 }
 

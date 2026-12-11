@@ -69,13 +69,18 @@ function createPublicRouter() {
   const router = express.Router();
   const writeLimiter = createPublicWriteLimiter();
 
-  router.get('/health', (req, res) => {
-    res.json({
-      status: 'ok',
+  router.get('/health', asyncRoute(async (req, res) => {
+    const cfg = getConfig();
+    const database = await storeManager.healthCheck();
+    const ok = Boolean(database?.connected);
+    res.status(ok ? 200 : 503).json({
+      status: ok ? 'ok' : 'degraded',
       service: 'dakshayini-store-api',
+      environment: cfg.isProd ? 'production' : (process.env.NODE_ENV || 'development'),
+      database,
       timestamp: now()
     });
-  });
+  }));
 
   router.get('/config', (req, res) => {
     const s = storeManager.store.settings;

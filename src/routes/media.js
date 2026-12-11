@@ -106,7 +106,7 @@ async function saveImageDataUrl(dataUrl) {
   await fsp.mkdir(cfg.uploadsDir, { recursive: true });
   const filename = safeUploadFilename(detected.ext);
   await fsp.writeFile(path.join(cfg.uploadsDir, filename), buffer);
-  return { filename, url: `/uploads/${filename}`, mime: detected.mime, sizeBytes: buffer.length };
+  return { filename, url: `/uploads/${filename}`, mime: detected.mime, sizeBytes: buffer.length, buffer };
 }
 
 function createMediaRouter() {
@@ -176,6 +176,9 @@ function createMediaRouter() {
         updatedAt: now()
       };
       storeManager.store.mediaLibrary.unshift(entry);
+      if (storeManager.pgRepo && saved.buffer) {
+        await storeManager.pgRepo.saveMediaBinary(entry, saved.buffer);
+      }
       created.push(entry);
     }
 
@@ -203,6 +206,9 @@ function createMediaRouter() {
       item.url = saved.url;
       item.mime = saved.mime;
       item.sizeBytes = saved.sizeBytes;
+      if (storeManager.pgRepo && saved.buffer) {
+        await storeManager.pgRepo.saveMediaBinary(item, saved.buffer);
+      }
       if (fs.existsSync(oldPath)) {
         await fsp.unlink(oldPath).catch(() => {});
       }

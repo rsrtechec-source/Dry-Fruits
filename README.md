@@ -8,7 +8,7 @@ A Node.js + Express + vanilla HTML/CSS/JavaScript e-commerce application for **D
 
 - **Runtime:** Node.js 20+ (verified on Node v24)
 - **Backend:** Express REST API modularized under `src/` (`config.js`, `db/store.js`, `middleware/auth.js`, `middleware/security.js`, `services/`, `routes/`, `app.js`)
-- **Database:** Atomic JSON file persistence (`data/store.json`) with serialized write queue and schema migration
+- **Database:** Dual-mode persistence (`src/db/store.js` + `src/db/postgres.js`): **PostgreSQL via Prisma ORM** (`@prisma/client` / `pg` across 27 normalized tables) when `DATABASE_URL` is configured, and atomic JSON file persistence (`data/store.json`) for local dev without PostgreSQL.
 - **Security:**
   - `bcrypt` (`bcryptjs`, cost 12) password hashing
   - JWT authentication with `HttpOnly`, `SameSite=Lax` cookies + double-submit `X-CSRF-Token` verification (plus `Authorization: Bearer` support)
@@ -91,9 +91,12 @@ A Node.js + Express + vanilla HTML/CSS/JavaScript e-commerce application for **D
 
 ## 7. Project Documentation & CSV Templates
 
+- [PROJECT_AUDIT.md](PROJECT_AUDIT.md) — Phase 1 architecture & gap audit.
+- [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md) — Complete Render Blueprint & PostgreSQL deployment guide.
+- [GITHUB_SETUP.md](GITHUB_SETUP.md) — GitHub workflow, exclusions, and pre-push checks.
+- [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md) — 27-table PostgreSQL / Prisma schema reference (`prisma/schema.prisma`, `prisma/migrations/`).
 - [API_DOCUMENTATION.md](API_DOCUMENTATION.md) — Complete REST endpoint reference.
-- [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) — Module status, testing summary, and production migration notes.
+- [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) — Module status, testing summary, and owner action items.
 - [MARKET_AND_UX_RESEARCH.md](MARKET_AND_UX_RESEARCH.md) — Indian dry-fruit e-commerce UX & reference pricing research.
-- [prisma/schema.prisma](prisma/schema.prisma) & [prisma/migrations/0001_init/migration.sql](prisma/migrations/0001_init/migration.sql) — 26-table PostgreSQL production schema.
 - `templates/` — Import templates for products (`products-import-template.csv`), Media Library SKU-to-image mapping (`media-sku-mapping-template.csv`), and market prices (`market-prices-import-template.csv`).
 

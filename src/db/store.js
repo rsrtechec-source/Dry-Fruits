@@ -17,6 +17,7 @@ const {
   DEFAULT_MARKET_SOURCES,
   buildInitialMarketPrices
 } = require('./catalogSeed');
+const { PostgresStoreRepository } = require('./postgres');
 
 function defaultBanners() {
   return {
@@ -173,10 +174,30 @@ class StoreManager {
   constructor() {
     this.store = null;
     this.dbFile = null;
+    this.pgRepo = null;
     this.writeQueue = Promise.resolve();
   }
 
+  async healthCheck() {
+    const started = Date.now();
+    if (this.pgRepo) {
+      return this.pgRepo.healthCheck();
+    }
+    const productsCount = Array.isArray(this.store?.products) ? this.store.products.length : 0;
+    const connected = Boolean(this.store) && (!this.dbFile || fs.existsSync(this.dbFile));
+    return {
+      engine: 'json',
+      connected,
+      latencyMs: Date.now() - started,
+      productsCount
+    };
+  }
+
   async save() {
+    if (this.pgRepo) {
+      this.writeQueue = this.writeQueue.then(() => this.pgRepo.save(this.store));
+      return this.writeQueue;
+    }
     const target = this.dbFile;
     const snapshot = JSON.stringify(this.store, null, 2);
     this.writeQueue = this.writeQueue.then(async () => {
@@ -191,16 +212,28 @@ class StoreManager {
   async initialise(options = {}) {
     const cfg = getConfig();
     this.dbFile = options.dbFile ? path.resolve(options.dbFile) : cfg.dbFile;
-    await fsp.mkdir(path.dirname(this.dbFile), { recursive: true });
+    this.pgRepo = options.pgRepo !== undefined
+      ? options.pgRepo
+      : (cfg.usePostgres ? new PostgresStoreRepository() : null);
     await fsp.mkdir(cfg.uploadsDir, { recursive: true });
+    if (!this.pgRepo) {
+      await fsp.mkdir(path.dirname(this.dbFile), { recursive: true });
+    }
 
     let migrated = false;
-    if (fs.existsSync(this.dbFile)) {
+    let loadedStore = null;
+    if (this.pgRepo) {
+      loadedStore = await this.pgRepo.load();
+    } else if (fs.existsSync(this.dbFile)) {
       try {
-        this.store = JSON.parse(await fsp.readFile(this.dbFile, 'utf8'));
+        loadedStore = JSON.parse(await fsp.readFile(this.dbFile, 'utf8'));
       } catch (error) {
         throw new Error(`Could not read ${this.dbFile}. Back up and repair the JSON database before restarting. ${error.message}`);
       }
+    }
+
+    if (loadedStore) {
+      this.store = loadedStore;
     } else {
       const products = buildCatalogSeedProducts(uid, now).map(p => normaliseExistingProduct(p));
       this.store = {

@@ -753,4 +753,84 @@ describe('Dakshayini Dry Fruits E-commerce API & E2E Tests', () => {
     assert.ok(casRow.retailStats.median > 0);
     assert.equal(casRow.freshness, 'RECENT REFERENCE PRICE');
   });
+
+  it('exposes database connectivity in /api/health, centralized runtime-config.js, and PostgresStoreRepository round-trip', async () => {
+    const health = await req('/api/health');
+    assert.equal(health.status, 200);
+    assert.equal(health.data.status, 'ok');
+    assert.equal(health.data.database.connected, true);
+    assert.equal(health.data.database.engine, 'json');
+    assert.ok(health.data.database.productsCount >= 60);
+
+    const rc = await req('/runtime-config.js');
+    assert.equal(rc.status, 200);
+    assert.ok(String(rc.data).includes('window.__DAKSHAYINI_CONFIG__'));
+
+    // Verify PostgresStoreRepository healthCheck, save(), and load() across Prisma client interface
+    const { PostgresStoreRepository } = require('../src/db/postgres');
+    const calls = [];
+    const makeTableStub = () => ({
+      findMany: async () => [],
+      findUnique: async () => null,
+      count: async () => 0,
+      upsert: async args => { calls.push(args?.where || 'upsert'); return { id: 'stub-id', ...args?.create }; },
+      create: async args => { calls.push('create'); return { id: 'stub-id', ...args?.data }; },
+      deleteMany: async () => ({ count: 0 })
+    });
+    const fakePrisma = {
+      $connect: async () => {},
+      $disconnect: async () => {},
+      $queryRawUnsafe: async () => [{ '?column?': 1 }],
+      $transaction: async fn => fn(fakePrisma),
+      role: makeTableStub(),
+      storeSetting: {
+        ...makeTableStub(),
+        findMany: async () => [
+          { id: 'default', data: { storeName: 'Dakshayini PG Test', currency: 'INR' } },
+          { id: 'auxiliary', data: { schemaVersion: 6, banners: {}, messages: [], newsletter: [], passwordResets: [], idempotencyRecords: [], processedWebhooks: [] } }
+        ]
+      },
+      user: makeTableStub(),
+      address: makeTableStub(),
+      category: {
+        ...makeTableStub(),
+        findMany: async () => [{ id: 'nuts-dry-fruits', name: 'Nuts & Dry Fruits', code: 'N&D', imageUrl: '/catalog/cat-nuts.jpg', altText: 'Nuts', active: true }]
+      },
+      mediaAsset: makeTableStub(),
+      product: { ...makeTableStub(), count: async () => 80 },
+      productVariant: makeTableStub(),
+      productImage: makeTableStub(),
+      inventory: makeTableStub(),
+      inventoryTransaction: makeTableStub(),
+      cart: makeTableStub(),
+      cartItem: makeTableStub(),
+      wishlist: makeTableStub(),
+      order: makeTableStub(),
+      orderItem: makeTableStub(),
+      payment: makeTableStub(),
+      shipment: makeTableStub(),
+      coupon: makeTableStub(),
+      review: makeTableStub(),
+      marketPriceSource: makeTableStub(),
+      marketPrice: makeTableStub(),
+      marketPriceHistory: makeTableStub(),
+      bulkEnquiry: makeTableStub(),
+      quotation: makeTableStub(),
+      notification: makeTableStub(),
+      auditLog: makeTableStub()
+    };
+
+    const repo = new PostgresStoreRepository({ prisma: fakePrisma });
+    const pgHealth = await repo.healthCheck();
+    assert.equal(pgHealth.engine, 'postgresql');
+    assert.equal(pgHealth.connected, true);
+    assert.equal(pgHealth.productsCount, 80);
+
+    const loaded = await repo.load();
+    assert.equal(loaded.settings.storeName, 'Dakshayini PG Test');
+    assert.equal(loaded.categories[0].id, 'nuts-dry-fruits');
+
+    await repo.save(storeManager.store);
+    assert.ok(calls.length > 20, 'Postgres repository transaction should upsert normalized tables');
+  });
 });

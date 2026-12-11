@@ -4,31 +4,25 @@
 
 ## 1. Completed Modules
 
-- **Competitor & Market Research (`MARKET_AND_UX_RESEARCH.md`):**
-  - Documented UX patterns, pack-size conventions, and observed INR retail price benchmarks across `dryfruithouse.com`, `happilo.com`, `nutraj.com`, `farmley.com`, `bigbasket.com`, and `zepto.com`.
-- **Media Library & Authorised Photography Enforcement (`src/routes/media.js`, `public/admin.js`):**
-  - Removed all product and category emoji stand-ins; unphotographed SKUs explicitly display `IMAGE REQUIRED`.
-  - Admin Media Library supports drag-and-drop multi-upload, client-side WebP conversion/optimization, interactive canvas Crop/Rotate/Brightness editing, image replacement & deletion, 9 image roles (`PRIMARY PRODUCT IMAGE`, `PRODUCT GALLERY`, `PRODUCT PACKAGING`, `NUTRITION LABEL`, `CATEGORY IMAGE`, `HOMEPAGE BANNER`, `GIFT BOX IMAGE`, `PROMOTIONAL BANNER`, `BRAND STORY IMAGE`), rights/source tracking, SKU assignment, and CSV SKU-to-filename mapping.
-- **80-Product Catalogue & Category / Gift Box Management (`src/db/catalogSeed.js`, `src/routes/admin.js`):**
-  - 80 initial sample products across all 6 categories (`Nuts & Dry Fruits`, `Dates`, `Dakshayini Exclusives`, `Berries`, `Seeds & More`, `Gift Boxes`), including `Omani Dates` and `Breakfast Collection`.
-  - 7 pack sizes (`100 g` to `5 kg`) computed from approved `₹/kg` rates, plus Admin Category Management (`GET/POST/PATCH/DELETE /api/admin/categories`) and dedicated Gift Boxes view.
-- **Market Price Intelligence (`src/routes/market.js`, `public/admin.js`):**
-  - Tracks Indian reference sources (`Happilo`, `Nutraj`, `Farmley`, `BigBasket`, `Zepto`, `Dry Fruit House`, `Chau Foods`, `Mana Dry Fruits`, `KNS Commodity Rate Updates`).
-  - Computes lowest, highest, average, and **median** comparable `₹/kg` prices, tracks freshness (`LIVE SOURCE DATA`, `RECENT REFERENCE PRICE`, `STALE REFERENCE PRICE`, `MANUALLY ENTERED PRICE`), supports CSV bulk import, and requires explicit administrator approval before changing customer-facing prices.
-- **Customer Storefront (26 Pages), Cart, Checkout, Razorpay & B2B Portal (`public/index.html`, `public/app.js`, `public/pages.js`, `src/routes/b2b.js`):**
-  - All 26 routed customer pages, wishlist persistence, server-side cart persistence, PIN-code checks, idempotent checkout, Razorpay HMAC verification & webhooks, order tracking, and B2B wholesale portal with GSTIN registration, tiered `₹/kg` pricing, and printable quotations.
-- **PostgreSQL Schema, Templates & API Docs:**
-  - 26-table Prisma schema (`prisma/schema.prisma`), SQL migration (`prisma/migrations/0001_init/migration.sql`), CSV templates (`templates/`), `API_DOCUMENTATION.md`, and `render.yaml`.
+- **Full-Stack Storefront & Admin Dashboard (`public/`):**
+  - 26 routed customer pages, Burgundy & Gold design system, centralized `runtime-config.js` / `API_BASE_URL` API layer, responsive desktop & mobile layouts (`1440px` / `390px`), cart drawer, coupon checkout, order tracking, wishlist, and B2B wholesale portal.
+  - Real open-licensed / studio photography across all 6 categories, homepage banners, and all 80 dry-fruit/nut/date/berry/seed/gift-box SKUs (`public/catalog/` + `ATTRIBUTION.json`).
+- **PostgreSQL & Prisma Persistence Layer (`prisma/`, `src/db/postgres.js`, `src/db/store.js`):**
+  - 27-table Prisma schema with forward migrations (`0001_init`, `0002_full_store_sync`).
+  - Dual-mode `StoreManager`: connects to PostgreSQL via `@prisma/client` + `PostgresStoreRepository` whenever `DATABASE_URL` is configured (running atomic transactions and storing uploaded `MediaAsset` binaries in PostgreSQL for ephemeral cloud hosts), and falls back cleanly to local atomic JSON when `DATABASE_URL` is blank.
+  - Real `GET /api/health` database connectivity check reporting `{ status, service, environment, database, timestamp }`.
+- **Market Research, Pricing & Media Library (`src/routes/market.js`, `src/routes/media.js`):**
+  - 9 Indian reference sources, CSV price import, median calculation, freshness labeling, admin price approval gate, 9-role Media Library with crop/WebP tools and CSV SKU assignment.
+- **Security & Render Blueprint (`src/middleware/`, `src/config.js`, `render.yaml`, `.env.example`):**
+  - `bcrypt` password hashing, JWT (`HttpOnly` + `X-CSRF-Token`), `tokenVersion` revocation, RBAC, Helmet CSP, CORS (`CORS_ORIGIN` + `FRONTEND_URL`), Razorpay HMAC payment/webhook verification, and Free-tier Render Blueprint (`render.yaml`).
 
-## 2. Pending / Architecture & Owner Sign-Off Items
+## 2. Pending Owner Actions (External Accounts & Live Credentials)
 
-- **Frontend Framework Note:** Implemented as a modular vanilla HTML/CSS/JS SPA inside `public/` (reusing and upgrading the supplied starter codebase) rather than migrating to a separate React/TypeScript/Tailwind build pipeline.
-- **PostgreSQL Runtime Connection:** Local machine does not have PostgreSQL (`psql`) or Docker installed, so local runtime uses atomic JSON persistence (`src/db/store.js` schema v4). Production deployment on Render provisions PostgreSQL (`render.yaml`) and requires connecting the repository layer (`src/db/`) to PostgreSQL + running `0001_init/migration.sql`.
-- **Owner Inputs Required Before Launch:**
-  - Upload authorised photographs in `#admin` → **Media Library** for all 80 `IMAGE REQUIRED` SKUs and categories/banners.
-  - Verify contact details, store address, GSTIN, approved legal policies, Razorpay live/test keys, and SMTP credentials.
+- **Render Cloud Authorization & Deployment:** Local machine has no Render CLI session; owner needs to connect `rsrtechec-source/Dry-Fruits` in Render Blueprint Dashboard (see [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md)) and supply `sync: false` secrets.
+- **Live Business Credentials:** Owner should replace sample product prices/stock, placeholder contact details, Razorpay live/test keys, and SMTP email settings inside Render Environment / `#admin` Store Settings before live launch.
 
 ## 3. Verification Status
 
-- `npm run check`: Syntax checks pass across `server.js`, `public/app.js`, `public/pages.js`, `public/admin.js`.
-- `npm test`: All **15/15** tests in `test/store.test.js` pass.
+- `npm run check`: Syntax checks pass across backend, database adapter, runtime config, and frontend modules.
+- `npm run db:validate`: Prisma schema validation passes.
+- `npm test`: All **16/16** automated tests in `test/store.test.js` pass (covering auth, RBAC, catalog, cart/checkout, Razorpay HMAC, B2B quotations, Media Library CSV mapping, Market Price CSV import, `/api/health` DB status, and `PostgresStoreRepository` transactional save/load).

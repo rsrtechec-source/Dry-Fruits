@@ -60,19 +60,37 @@ function createApp() {
     next();
   });
 
-  // Safe image serving outside public/
-  app.get('/uploads/:filename', (req, res) => {
+  // Safe image serving outside public/, with PostgreSQL fallback for ephemeral cloud containers
+  app.get('/uploads/:filename', async (req, res, next) => {
     const filename = String(req.params.filename || '');
     if (!/^img-\d+-[a-f0-9]+\.(jpg|png|webp)$/.test(filename)) {
       return res.status(404).end();
     }
-    const target = path.join(cfg.uploadsDir, filename);
-    if (!fs.existsSync(target)) {
-      return res.status(404).end();
-    }
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Cache-Control', 'public, max-age=86400');
-    res.sendFile(target);
+    const target = path.join(cfg.uploadsDir, filename);
+    if (fs.existsSync(target)) {
+      return res.sendFile(target);
+    }
+    if (storeManager.pgRepo) {
+      try {
+        const asset = await storeManager.pgRepo.getMediaBinary(filename);
+        if (asset?.buffer) {
+          res.type(asset.mimeType);
+          return res.send(asset.buffer);
+        }
+      } catch (err) {
+        return next(err);
+      }
+    }
+    return res.status(404).end();
+  });
+
+  app.get('/runtime-config.js', (req, res) => {
+    const payload = { apiBaseUrl: cfg.backendUrl || '' };
+    res.type('application/javascript');
+    res.setHeader('Cache-Control', 'no-store');
+    res.send(`window.__DAKSHAYINI_CONFIG__ = ${JSON.stringify(payload)};`);
   });
 
   app.use('/api', createPublicRouter());

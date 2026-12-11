@@ -6,7 +6,8 @@ Authentication supports both `HttpOnly` cookie (`dky_session` + `X-CSRF-Token` h
 
 ## 1. Public Endpoints
 
-- `GET /api/health` — Service health & timestamp.
+- `GET /api/health` — Service health, runtime environment, PostgreSQL/JSON database connectivity status, latency, and active catalogue count (returns `503` if unhealthy).
+- `GET /runtime-config.js` — Centralized frontend runtime configuration injecting `BACKEND_URL` cleanly when split across origins.
 - `GET /api/config` — Public store configuration, active categories, payment flags, banners, FAQs, locations, policies.
 - `GET /api/categories` — Active categories list.
 - `GET /api/products?category=&search=&tag=&featured=&newArrival=&bestSeller=&inStock=&sort=&page=&limit=` — Active catalogue with pack variants and `imageStatus` (`READY` | `IMAGE_REQUIRED`).

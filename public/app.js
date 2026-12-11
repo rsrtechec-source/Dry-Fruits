@@ -145,6 +145,19 @@ function showToast(message) {
   showToast.timer = setTimeout(() => el.classList.remove('show'), 3200);
 }
 
+const API_BASE_URL = String(
+  window.__DAKSHAYINI_CONFIG__?.apiBaseUrl ||
+  document.querySelector('meta[name="dakshayini-api-url"]')?.content ||
+  ''
+).trim().replace(/\/+$/, '');
+
+function resolveApiUrl(url) {
+  const s = String(url || '');
+  if (!API_BASE_URL) return s;
+  if (s.startsWith('/api/') || s.startsWith('/uploads/')) return `${API_BASE_URL}${s}`;
+  return s;
+}
+
 async function api(url, options = {}) {
   const headers = { ...(options.headers || {}) };
   if (!(options.body instanceof FormData) && !headers['Content-Type']) {
@@ -154,7 +167,7 @@ async function api(url, options = {}) {
   const csrf = getCookie('dky_csrf');
   if (csrf) headers['X-CSRF-Token'] = csrf;
 
-  const response = await fetch(url, { credentials: 'same-origin', ...options, headers });
+  const response = await fetch(resolveApiUrl(url), { credentials: 'same-origin', ...options, headers });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.error || `Request failed (${response.status})`);
   return data;
