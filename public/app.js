@@ -188,16 +188,22 @@ function updateAccountIndicator() {
 }
 
 function renderCategories() {
-  $('#categoryGrid').innerHTML = state.categories.map(c => `
-    <button class="category-card" type="button" data-category="${esc(c.id)}" style="--cat-bg:${productBg(c.id)}">
-      <div class="category-art"><span>${esc(c.icon)}</span></div>
-      <div class="category-info">
-        <strong>${esc(c.name)}</strong>
-        <small>${esc(c.description || '')}</small>
-        <em>EXPLORE COLLECTION ↗</em>
-      </div>
-    </button>
-  `).join('');
+  $('#categoryGrid').innerHTML = state.categories.map(c => {
+    const code = c.code || c.name.slice(0, 3).toUpperCase();
+    const art = c.imageUrl
+      ? `<img src="${esc(c.imageUrl)}" alt="${esc(c.altText || c.name)}" loading="lazy">`
+      : `<span class="cat-monogram">${esc(code)}</span>`;
+    return `
+      <button class="category-card" type="button" data-category="${esc(c.id)}" style="--cat-bg:${productBg(c.id)}">
+        <div class="category-art">${art}</div>
+        <div class="category-info">
+          <strong>${esc(c.name)}</strong>
+          <small>${esc(c.description || '')}</small>
+          <em>EXPLORE COLLECTION ↗</em>
+        </div>
+      </button>
+    `;
+  }).join('');
 
   $('#filterRow').innerHTML =
     `<button class="filter-chip ${state.activeCategory === '' ? 'active' : ''}" type="button" data-category="">All products</button>` +
@@ -236,10 +242,11 @@ function productCardHtml(p) {
     ? '<span class="stock-badge out">OUT OF STOCK</span>'
     : (stockNum <= lowThreshold ? `<span class="stock-badge low">ONLY ${stockNum} LEFT</span>` : '<span class="stock-badge">IN STOCK</span>');
   const thumbHtml = p.images && p.images.length
-    ? `<img src="${esc(p.images[0])}" alt="${esc(p.name)}" loading="lazy">`
-    : `<span class="product-emoji">${esc(p.emoji || c.icon)}</span>`;
-  const variantNote = p.variants && p.variants.length > 1 ? `${p.variants.length} pack sizes` : (p.weight || '');
+    ? `<img src="${esc(p.images[0])}" alt="${esc(p.media?.[0]?.altText || p.name)}" loading="lazy">`
+    : `<div class="img-required-box"><span class="img-req-badge">IMAGE REQUIRED</span><small>${esc(p.sku || c.name)}</small></div>`;
+  const variantNote = p.variants && p.variants.length > 1 ? `${p.variants.length} packs · ${p.weight}` : (p.weight || '');
   const perKgLabel = p.pricePerKg ? ` · ₹${p.pricePerKg}/kg` : '';
+  const discPct = p.compareAtPrice > p.price ? Math.round(((p.compareAtPrice - p.price) / p.compareAtPrice) * 100) : 0;
 
   return `
     <article class="product-card ${unavailable ? 'out-stock' : ''}" style="--product-bg:${productBg(p.categoryId)}">
@@ -256,6 +263,7 @@ function productCardHtml(p) {
         <div class="product-meta">
           <div>
             <span class="product-price">${currency(p.price)}${p.compareAtPrice > p.price ? `<del>${currency(p.compareAtPrice)}</del>` : ''}</span>
+            ${discPct > 0 ? `<small style="color:var(--green);font-weight:800;margin-left:4px">${discPct}% OFF</small>` : ''}
           </div>
           <span class="product-weight">${esc(variantNote)}</span>
         </div>
@@ -408,12 +416,46 @@ async function loadConfig() {
     $('#locationsBlock').classList.add('hidden');
   }
 
+  if (config.banners?.homepage?.url && $('#heroMediaFrame')) {
+    $('#heroMediaFrame').innerHTML = `<img class="hero-banner-img" src="${esc(config.banners.homepage.url)}" alt="${esc(config.banners.homepage.altText || 'Dakshayini Dry Fruits')}">`;
+  }
+  if (config.banners?.promotional?.url && $('#promoBannerSlot')) {
+    $('#promoBannerSlot').innerHTML = `<img src="${esc(config.banners.promotional.url)}" alt="${esc(config.banners.promotional.altText || 'Store promotion')}">`;
+    $('#promoBannerSlot').classList.remove('hidden');
+  } else if ($('#promoBannerSlot')) {
+    $('#promoBannerSlot').classList.add('hidden');
+  }
+  if (config.banners?.giftBox?.url && $('#giftMediaFrame')) {
+    $('#giftMediaFrame').innerHTML = `<img src="${esc(config.banners.giftBox.url)}" alt="${esc(config.banners.giftBox.altText || 'Dakshayini Gift Boxes')}">`;
+  }
+  if (config.banners?.brandStory?.url && $('#storyMediaFrame')) {
+    $('#storyMediaFrame').innerHTML = `<img src="${esc(config.banners.brandStory.url)}" alt="${esc(config.banners.brandStory.altText || 'Dakshayini Brand Story')}">`;
+    $('#storyMediaFrame').classList.remove('hidden');
+  }
+
   renderCategories();
 }
 
 function setCategory(id) {
   state.activeCategory = id;
   state.page = 1;
+  if (config.banners?.homepage?.url && $('#heroMediaFrame')) {
+    $('#heroMediaFrame').innerHTML = `<img class="hero-banner-img" src="${esc(config.banners.homepage.url)}" alt="${esc(config.banners.homepage.altText || 'Dakshayini Dry Fruits')}">`;
+  }
+  if (config.banners?.promotional?.url && $('#promoBannerSlot')) {
+    $('#promoBannerSlot').innerHTML = `<img src="${esc(config.banners.promotional.url)}" alt="${esc(config.banners.promotional.altText || 'Store promotion')}">`;
+    $('#promoBannerSlot').classList.remove('hidden');
+  } else if ($('#promoBannerSlot')) {
+    $('#promoBannerSlot').classList.add('hidden');
+  }
+  if (config.banners?.giftBox?.url && $('#giftMediaFrame')) {
+    $('#giftMediaFrame').innerHTML = `<img src="${esc(config.banners.giftBox.url)}" alt="${esc(config.banners.giftBox.altText || 'Dakshayini Gift Boxes')}">`;
+  }
+  if (config.banners?.brandStory?.url && $('#storyMediaFrame')) {
+    $('#storyMediaFrame').innerHTML = `<img src="${esc(config.banners.brandStory.url)}" alt="${esc(config.banners.brandStory.altText || 'Dakshayini Brand Story')}">`;
+    $('#storyMediaFrame').classList.remove('hidden');
+  }
+
   renderCategories();
   loadProducts();
   $('#products').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -632,7 +674,7 @@ function renderCart() {
   const box = $('#cartItems');
   const summaryEl = $('#cartSummary');
   if (!state.cart.length) {
-    box.innerHTML = '<div class="cart-empty">Your bag is waiting for something delicious. 🥜<br><br><a class="text-link" href="#categories" id="continueShopping">Continue shopping →</a></div>';
+    box.innerHTML = '<div class="cart-empty">Your bag is waiting for something delicious.<br><br><a class="text-link" href="#/shop" id="continueShopping">Continue shopping →</a></div>';
     summaryEl.innerHTML = '';
     return;
   }
@@ -640,7 +682,7 @@ function renderCart() {
   box.innerHTML = state.cart.map(item => `
     <div class="cart-line">
       <div class="cart-line-art">
-        ${item.image ? `<img src="${esc(item.image)}" alt="${esc(item.name)}">` : esc(item.emoji || '🥜')}
+        ${item.image ? `<img src="${esc(item.image)}" alt="${esc(item.name)}">` : '<span class="img-req-mini">NO PHOTO</span>'}
       </div>
       <div>
         <strong>${esc(item.name)}</strong>
@@ -1251,7 +1293,24 @@ $('#filterRow').addEventListener('click', e => {
   if (button) {
     state.activeCategory = button.dataset.category;
     state.page = 1;
-    renderCategories();
+    if (config.banners?.homepage?.url && $('#heroMediaFrame')) {
+    $('#heroMediaFrame').innerHTML = `<img class="hero-banner-img" src="${esc(config.banners.homepage.url)}" alt="${esc(config.banners.homepage.altText || 'Dakshayini Dry Fruits')}">`;
+  }
+  if (config.banners?.promotional?.url && $('#promoBannerSlot')) {
+    $('#promoBannerSlot').innerHTML = `<img src="${esc(config.banners.promotional.url)}" alt="${esc(config.banners.promotional.altText || 'Store promotion')}">`;
+    $('#promoBannerSlot').classList.remove('hidden');
+  } else if ($('#promoBannerSlot')) {
+    $('#promoBannerSlot').classList.add('hidden');
+  }
+  if (config.banners?.giftBox?.url && $('#giftMediaFrame')) {
+    $('#giftMediaFrame').innerHTML = `<img src="${esc(config.banners.giftBox.url)}" alt="${esc(config.banners.giftBox.altText || 'Dakshayini Gift Boxes')}">`;
+  }
+  if (config.banners?.brandStory?.url && $('#storyMediaFrame')) {
+    $('#storyMediaFrame').innerHTML = `<img src="${esc(config.banners.brandStory.url)}" alt="${esc(config.banners.brandStory.altText || 'Dakshayini Brand Story')}">`;
+    $('#storyMediaFrame').classList.remove('hidden');
+  }
+
+  renderCategories();
     loadProducts();
   }
 });
@@ -1283,6 +1342,23 @@ $('#activeFilterBanner').addEventListener('click', e => {
   $('#searchClear').classList.add('hidden');
   $('#sortSelect').value = '';
   $$('#quickFilters .filter-pill').forEach(p => p.classList.remove('active'));
+  if (config.banners?.homepage?.url && $('#heroMediaFrame')) {
+    $('#heroMediaFrame').innerHTML = `<img class="hero-banner-img" src="${esc(config.banners.homepage.url)}" alt="${esc(config.banners.homepage.altText || 'Dakshayini Dry Fruits')}">`;
+  }
+  if (config.banners?.promotional?.url && $('#promoBannerSlot')) {
+    $('#promoBannerSlot').innerHTML = `<img src="${esc(config.banners.promotional.url)}" alt="${esc(config.banners.promotional.altText || 'Store promotion')}">`;
+    $('#promoBannerSlot').classList.remove('hidden');
+  } else if ($('#promoBannerSlot')) {
+    $('#promoBannerSlot').classList.add('hidden');
+  }
+  if (config.banners?.giftBox?.url && $('#giftMediaFrame')) {
+    $('#giftMediaFrame').innerHTML = `<img src="${esc(config.banners.giftBox.url)}" alt="${esc(config.banners.giftBox.altText || 'Dakshayini Gift Boxes')}">`;
+  }
+  if (config.banners?.brandStory?.url && $('#storyMediaFrame')) {
+    $('#storyMediaFrame').innerHTML = `<img src="${esc(config.banners.brandStory.url)}" alt="${esc(config.banners.brandStory.altText || 'Dakshayini Brand Story')}">`;
+    $('#storyMediaFrame').classList.remove('hidden');
+  }
+
   renderCategories();
   loadProducts();
 });

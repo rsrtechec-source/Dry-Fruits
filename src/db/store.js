@@ -3,6 +3,7 @@ const fs = require('fs');
 const fsp = require('fs/promises');
 const bcrypt = require('bcryptjs');
 const {
+  CATEGORIES,
   uid,
   now,
   clean,
@@ -120,8 +121,10 @@ function normaliseExistingProduct(p) {
     weight: clean(p.weight || first.label, 60),
     stock: totalStock,
     lowStockThreshold: Math.max(0, Math.floor(asNumber(p.lowStockThreshold, 5))),
-    emoji: clean(p.emoji || '🥜', 8),
+    emoji: '',
     images: Array.isArray(p.images) ? p.images.filter(Boolean).slice(0, 8) : [],
+    media: Array.isArray(p.media) ? p.media : [],
+    imageStatus: (Array.isArray(p.images) && p.images.filter(Boolean).length > 0) ? 'READY' : 'IMAGE_REQUIRED',
     featured: Boolean(p.featured),
     newArrival: Boolean(p.newArrival),
     bestSeller: Boolean(p.bestSeller),
@@ -179,7 +182,10 @@ class StoreManager {
     } else {
       const products = buildCatalogSeedProducts(uid, now).map(p => normaliseExistingProduct(p));
       this.store = {
-        schemaVersion: 3,
+        schemaVersion: 4,
+        categories: CATEGORIES.map(c => ({ ...c, active: true })),
+        mediaLibrary: [],
+        banners: { homepage: null, promotional: null, brandStory: null, giftBox: null },
         users: [],
         products,
         orders: [],
@@ -205,11 +211,19 @@ class StoreManager {
       migrated = true;
     }
 
-    if (!this.store.schemaVersion || this.store.schemaVersion < 3) {
+    if (!this.store.schemaVersion || this.store.schemaVersion < 4) {
       migrated = true;
-      this.store.schemaVersion = 3;
+      this.store.schemaVersion = 4;
+      if (!Array.isArray(this.store.categories) || !this.store.categories.length) {
+        this.store.categories = CATEGORIES.map(c => ({ ...c, active: true }));
+      }
+      if (!Array.isArray(this.store.mediaLibrary)) {
+        this.store.mediaLibrary = [];
+      }
+      if (!this.store.banners || typeof this.store.banners !== 'object') {
+        this.store.banners = { homepage: null, promotional: null, brandStory: null, giftBox: null };
+      }
       this.store.products = (this.store.products || []).map(p => normaliseExistingProduct(p));
-      // If existing DB only had the tiny 14-item starter sample set, top up missing sample SKUs up to the 78-product catalogue
       const existingNames = new Set(this.store.products.map(p => p.name.toLowerCase()));
       const seedCatalog = buildCatalogSeedProducts(uid, now);
       for (const item of seedCatalog) {
@@ -243,8 +257,11 @@ class StoreManager {
         socialLinks: { ...defaults.socialLinks, ...(this.store.settings?.socialLinks || {}) },
         verifiedFlags: { ...defaults.verifiedFlags, ...(this.store.settings?.verifiedFlags || {}) }
       };
-      if (!Array.isArray(this.store.marketPriceSources) || !this.store.marketPriceSources.length) {
-        this.store.marketPriceSources = DEFAULT_MARKET_SOURCES;
+      // Ensure new reference sources exist
+      const existingSourceIds = new Set((this.store.marketPriceSources || []).map(s => s.id));
+      this.store.marketPriceSources = [...(this.store.marketPriceSources || [])];
+      for (const src of DEFAULT_MARKET_SOURCES) {
+        if (!existingSourceIds.has(src.id)) this.store.marketPriceSources.push(src);
       }
       if (!Array.isArray(this.store.marketPrices) || !this.store.marketPrices.length) {
         this.store.marketPrices = buildInitialMarketPrices(this.store.products, uid, now);
@@ -252,7 +269,7 @@ class StoreManager {
     }
 
     for (const key of [
-      'users', 'products', 'orders', 'enquiries', 'messages',
+      'categories', 'mediaLibrary', 'users', 'products', 'orders', 'enquiries', 'messages',
       'coupons', 'reviews', 'newsletter', 'quotations',
       'marketPriceSources', 'marketPrices', 'marketPriceHistory',
       'notifications', 'inventoryMovements', 'auditLogs',

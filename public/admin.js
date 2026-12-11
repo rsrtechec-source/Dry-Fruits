@@ -53,10 +53,13 @@
     const navItems = [
       { id: 'dashboard', label: '▦  Overview' },
       { id: 'products', label: '▤  Products (Catalogue)' },
+      { id: 'categories', label: '◫  Categories' },
+      { id: 'media', label: '◩  Media Library' },
+      { id: 'giftboxes', label: '◈  Gift Boxes' },
       { id: 'inventory', label: '▥  Inventory' },
       { id: 'orders', label: '▣  Orders' },
       { id: 'market', label: '₹  Market Price Intel' },
-      { id: 'b2b', label: '◈  Bulk & Wholesale' },
+      { id: 'b2b', label: '◧  Bulk & Wholesale' },
       { id: 'coupons', label: '✦  Coupons' },
       { id: 'customers', label: '♙  Customers' },
       { id: 'enquiries', label: '✉  Enquiries & Reviews' },
@@ -114,6 +117,9 @@
     try {
       if (state.adminSection === 'dashboard') await renderOverview(panel);
       else if (state.adminSection === 'products') await renderProductsAdmin(panel);
+      else if (state.adminSection === 'categories') await renderCategoriesAdmin(panel);
+      else if (state.adminSection === 'media') await renderMediaAdmin(panel);
+      else if (state.adminSection === 'giftboxes') await renderGiftBoxesAdmin(panel);
       else if (state.adminSection === 'inventory') await renderInventoryAdmin(panel);
       else if (state.adminSection === 'orders') await renderOrdersAdmin(panel);
       else if (state.adminSection === 'market') await renderMarketAdmin(panel);
@@ -245,7 +251,7 @@
           <label>GST / Tax rate (%)<input name="taxRate" type="number" min="0" max="28" step="0.1" value="${esc(ep?.taxRate ?? 5)}"></label>
           <label>Cost price (₹, admin only)<input name="costPrice" type="number" min="0" step="0.01" value="${esc(ep?.costPrice ?? 0)}"></label>
           <label>Low-stock threshold<input name="lowStockThreshold" type="number" min="0" step="1" value="${esc(ep?.lowStockThreshold ?? 5)}"></label>
-          <label>Emoji fallback<input name="emoji" value="${esc(ep?.emoji || '🥜')}" maxlength="8"></label>
+          <label>Best before / shelf life<input name="bestBefore" value="${esc(ep?.bestBefore || '')}" placeholder="Only enter verified pack shelf-life"></label>
           <label>Tags (comma-separated)<input name="tags" value="${esc((ep?.tags || []).join(', '))}" placeholder="almonds, festive, snack"></label>
           <div class="wide" style="display:flex;gap:18px;flex-wrap:wrap">
             <label class="inline-check"><input type="checkbox" name="featured" ${ep?.featured ? 'checked' : ''}> Featured</label>
@@ -288,9 +294,12 @@
       <div class="admin-panel">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:10px">
           <h3 style="margin:0">${showArchivedProducts ? 'Archived products' : 'Active & draft catalogue'}</h3>
-          <button type="button" class="btn btn-outline btn-sm" id="toggleArchivedBtn">
-            ${showArchivedProducts ? 'Show active catalogue' : 'View archived products'}
-          </button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="button" class="btn btn-outline btn-sm" id="dlProdTplBtn">Product CSV Template ↓</button>
+            <button type="button" class="btn btn-outline btn-sm" id="toggleArchivedBtn">
+              ${showArchivedProducts ? 'Show active catalogue' : 'View archived products'}
+            </button>
+          </div>
         </div>
         ${productTable(filteredProducts, showArchivedProducts)}
       </div>
@@ -366,6 +375,7 @@
 
     $('#productForm').addEventListener('submit', submitProduct);
     $('#cancelProductEdit')?.addEventListener('click', () => { state.editingProduct = null; renderAdminSection(); });
+    $('#dlProdTplBtn')?.addEventListener('click', () => downloadAuthedFile('/api/admin/products/template.csv', 'products-import-template.csv'));
     $('#toggleArchivedBtn').addEventListener('click', () => { showArchivedProducts = !showArchivedProducts; renderAdminSection(); });
 
     $$('.edit-product').forEach(btn => btn.addEventListener('click', () => {
@@ -447,7 +457,7 @@
       taxRate: Number(raw.taxRate || 0),
       costPrice: Number(raw.costPrice || 0),
       lowStockThreshold: Number(raw.lowStockThreshold || 5),
-      emoji: raw.emoji,
+      bestBefore: raw.bestBefore,
       tags: raw.tags,
       featured: form.featured.checked,
       newArrival: form.newArrival.checked,
@@ -1073,7 +1083,7 @@
         <tbody>
           ${products.map(p => `
             <tr>
-              <td>${esc(p.emoji)} ${esc(p.name)} ${p.isSampleData ? '<span class="status-pill">Sample</span>' : ''}</td>
+              <td><strong>${esc(p.name)}</strong> ${p.isSampleData ? '<span class="status-pill">Sample</span>' : ''} ${(!p.images || !p.images.length) ? '<span class="status-pill warn">IMAGE REQUIRED</span>' : '<span class="status-pill ok">Photo Ready</span>'}</td>
               <td><small>${esc(p.sku || '—')}</small></td>
               <td>${esc(categoryById(p.categoryId).name)}</td>
               <td>${currency(p.price)}</td>
@@ -1153,8 +1163,14 @@
           <label>Price type
             <select name="priceType"><option value="retail">Retail</option><option value="wholesale">Wholesale</option></select>
           </label>
+          <label>Data freshness tag
+            <select name="dataFreshness">
+              ${(data.freshnessTypes || ['MANUALLY ENTERED PRICE', 'RECENT REFERENCE PRICE', 'STALE REFERENCE PRICE', 'LIVE SOURCE DATA']).map(f => `<option value="${esc(f)}">${esc(f)}</option>`).join('')}
+            </select>
+          </label>
           <label>Observed pack weight (kg)<input name="packWeightKg" type="number" step="0.01" min="0.05" value="0.5" required></label>
-          <label>Observed pack price (₹)<input name="observedPackPrice" type="number" step="0.01" min="1" required placeholder="e.g. 490"></label>
+          <label>Observed offer/retail price (₹)<input name="observedPackPrice" type="number" step="0.01" min="1" required placeholder="e.g. 549"></label>
+          <label>MRP (₹, optional)<input name="mrp" type="number" step="0.01" min="0" placeholder="e.g. 845"></label>
           <label>Grade / Origin<input name="grade" placeholder="Optional grade"></label>
           <div class="wide">
             <button type="submit" class="btn btn-maroon">Log verified reference price →</button>
@@ -1164,25 +1180,35 @@
       </div>
 
       <div class="admin-panel">
-        <h3>Product-wise market comparison &amp; admin price approval</h3>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+          <h3 style="margin:0">Bulk CSV Market Price Import</h3>
+          <button type="button" class="btn btn-outline btn-sm" id="dlMarketTemplateBtn">Download CSV Template ↓</button>
+        </div>
+        <textarea id="marketCsvText" rows="3" style="width:100%;padding:8px;border:1px solid var(--line);font-size:12px" placeholder="Paste CSV rows matching template headers (sku,sourceName,sourceUrl,priceType,variety,grade,origin,packSizeLabel,packWeightKg,mrp,observedPackPrice,availability,dataFreshness)"></textarea>
+        <button type="button" class="btn btn-dark btn-sm" id="importMarketCsvBtn" style="margin-top:8px">Import Market CSV →</button>
+        <span id="marketCsvFb" class="form-feedback"></span>
+      </div>
+
+      <div class="admin-panel">
+        <h3>Product-wise market comparison (Min / Median / Avg / Max) &amp; admin price approval</h3>
         <table class="admin-table">
           <thead>
             <tr>
-              <th>Product</th><th>Current ₹/kg</th><th>Retail Market (Min/Avg/Max)</th><th>Wholesale Market</th><th>Status</th><th>Approve New ₹/kg</th>
+              <th>Product</th><th>Dakshayini ₹/kg</th><th>Retail Market (Min / Med / Avg / Max)</th><th>Wholesale Market</th><th>Freshness &amp; Last Verified</th><th>Approve New ₹/kg</th>
             </tr>
           </thead>
           <tbody>
-            ${comp.slice(0, 40).map(row => `
+            ${comp.slice(0, 50).map(row => `
               <tr>
                 <td><strong>${esc(row.name)}</strong><br><small>${esc(row.sku)}</small></td>
                 <td>Retail: <strong>₹${row.currentRetailPerKg}</strong><br><small>Wholesale: ₹${row.currentWholesalePerKg}</small></td>
-                <td>${row.retailStats ? `₹${row.retailStats.min} / <strong>₹${row.retailStats.avg}</strong> / ₹${row.retailStats.max}` : '—'}</td>
-                <td>${row.wholesaleStats ? `₹${row.wholesaleStats.min} / <strong>₹${row.wholesaleStats.avg}</strong> / ₹${row.wholesaleStats.max}` : '—'}</td>
+                <td>${row.retailStats ? `₹${row.retailStats.min} / <strong>₹${row.retailStats.median}</strong> / ₹${row.retailStats.avg} / ₹${row.retailStats.max}` : '—'}</td>
+                <td>${row.wholesaleStats ? `₹${row.wholesaleStats.min} / <strong>₹${row.wholesaleStats.median}</strong> / ₹${row.wholesaleStats.avg} / ₹${row.wholesaleStats.max}` : '—'}</td>
                 <td><small>${esc(row.referenceLabel)}</small></td>
                 <td>
                   ${isAdminOrOwner() ? `
                     <div style="display:flex;gap:4px;align-items:center">
-                      <input type="number" min="1" step="1" class="approve-kg-input" data-pid="${esc(row.productId)}" value="${row.retailStats ? Math.round(row.retailStats.avg) : row.currentRetailPerKg}" style="width:76px">
+                      <input type="number" min="1" step="1" class="approve-kg-input" data-pid="${esc(row.productId)}" value="${row.retailStats ? Math.round(row.retailStats.median) : row.currentRetailPerKg}" style="width:76px">
                       <button type="button" class="approve-kg-btn" data-pid="${esc(row.productId)}">Approve</button>
                     </div>
                   ` : '<small>Admin only</small>'}
@@ -1214,6 +1240,7 @@
       const body = Object.fromEntries(new FormData(e.currentTarget).entries());
       body.packWeightKg = Number(body.packWeightKg);
       body.observedPackPrice = Number(body.observedPackPrice);
+      body.mrp = Number(body.mrp || 0);
       try {
         await api('/api/admin/market-prices/entries', { method: 'POST', body: JSON.stringify(body) });
         showToast('Market reference logged.');
@@ -1221,6 +1248,15 @@
       } catch (err) {
         $('#marketEntryMsg').textContent = err.message;
       }
+    });
+
+    $('#dlMarketTemplateBtn').addEventListener('click', () => downloadAuthedFile('/api/admin/market-prices/template.csv', 'market-prices-import-template.csv'));
+    $('#importMarketCsvBtn').addEventListener('click', async () => {
+      try {
+        const res = await api('/api/admin/market-prices/import', { method: 'POST', body: JSON.stringify({ csvText: $('#marketCsvText').value }) });
+        showToast(res.message);
+        renderMarketAdmin(panel);
+      } catch (err) { $('#marketCsvFb').textContent = err.message; }
     });
 
     $$('.approve-kg-btn').forEach(btn => btn.addEventListener('click', async () => {
@@ -1323,6 +1359,351 @@
       });
       showToast('Quotation status updated.');
       renderB2BAdmin(panel);
+    }));
+  }
+
+  async function downloadAuthedFile(url, filename) {
+    const headers = {};
+    if (state.token) headers.Authorization = `Bearer ${state.token}`;
+    const res = await fetch(url, { credentials: 'same-origin', headers });
+    if (!res.ok) { showToast('Download failed.'); return; }
+    const blob = await res.blob();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+
+  function optimiseFileToWebp(file, maxDim = 1400) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Could not read file.'));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => resolve({ originalName: file.name, dataUrl: reader.result });
+        img.onload = () => {
+          const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+          const w = Math.max(1, Math.round(img.width * scale));
+          const h = Math.max(1, Math.round(img.height * scale));
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          const webp = canvas.toDataURL('image/webp', 0.86);
+          resolve({ originalName: file.name.replace(/\.[^.]+$/, '.webp'), dataUrl: webp.startsWith('data:image/webp') ? webp : reader.result });
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function renderMediaAdmin(panel) {
+    const [mediaData, products] = await Promise.all([
+      api('/api/admin/media'),
+      api('/api/admin/products')
+    ]);
+    const items = mediaData.items || [];
+    const roles = mediaData.roles || [];
+    const rightsSources = mediaData.rightsSources || [];
+    const missing = mediaData.productsMissingImages || [];
+
+    panel.innerHTML = `
+      <div class="admin-banner">
+        <strong>Authorised Product &amp; Brand Media Policy:</strong> Upload only Dakshayini original, supplier-authorised, or licensed photographs.
+        <strong>${missing.length}</strong> active product(s) currently have <code>IMAGE REQUIRED</code> status.
+      </div>
+
+      <div class="admin-panel">
+        <h3>Upload &amp; Optimise Images (Drag &amp; Drop · Auto WebP)</h3>
+        <div class="admin-form" style="margin-bottom:12px">
+          <label>Default Image Role
+            <select id="mlRole">${roles.map(r => `<option value="${esc(r)}">${esc(r)}</option>`).join('')}</select>
+          </label>
+          <label>Source &amp; Rights Classification
+            <select id="mlSource">${rightsSources.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('')}</select>
+          </label>
+          <label>Assign to Product SKU (optional)
+            <select id="mlSku">
+              <option value="">— Unassigned / General —</option>
+              ${products.filter(p => p.active).map(p => `<option value="${esc(p.sku)}">${esc(p.sku)} · ${esc(p.name)}</option>`).join('')}
+            </select>
+          </label>
+          <label>Assign to Category (for CATEGORY IMAGE)
+            <select id="mlCat">
+              <option value="">— None —</option>
+              ${state.categories.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}
+            </select>
+          </label>
+          <label>Alt text (accessibility &amp; SEO)<input id="mlAlt" placeholder="e.g. Dakshayini California Almonds 500g pouch"></label>
+          <label>Rights / Licence note<input id="mlRights" value="Original Dakshayini studio photo"></label>
+        </div>
+        <div id="mediaDropzone" class="media-dropzone" tabindex="0">
+          <strong>Drag &amp; drop multiple JPEG / PNG / WEBP photos here, or click to browse</strong>
+          <p style="font-size:12px;color:var(--muted);margin:6px 0 0">Automatically converts &amp; optimises images to WebP (max 1400px, 2 MB limit per file).</p>
+          <input id="mlFileInput" type="file" multiple accept="image/jpeg,image/png,image/webp" class="hidden">
+        </div>
+        <div id="mlUploadFb" class="form-feedback"></div>
+      </div>
+
+      <div class="admin-panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+          <h3 style="margin:0">CSV SKU-to-Image Mapping</h3>
+          <button type="button" class="btn btn-outline btn-sm" id="dlMediaCsvBtn">Download Mapping CSV Template ↓</button>
+        </div>
+        <textarea id="mediaCsvInput" rows="3" style="width:100%;padding:8px;border:1px solid var(--line);font-size:12px" placeholder="filename,sku,role,altText,sourceType,rightsInfo"></textarea>
+        <button type="button" class="btn btn-dark btn-sm" id="applyMediaCsvBtn" style="margin-top:8px">Assign Uploaded Filenames to SKUs →</button>
+        <span id="mediaCsvFb" class="form-feedback"></span>
+      </div>
+
+      <div class="admin-panel">
+        <h3>Media Library (${items.length} file(s))</h3>
+        ${items.length ? `
+          <div class="media-grid">
+            ${items.map(m => `
+              <div class="media-card">
+                <div class="media-thumb"><img src="${esc(m.url)}" alt="${esc(m.altText || m.originalName)}"></div>
+                <div class="media-body">
+                  <strong>${esc(m.originalName)}</strong>
+                  <span class="status-pill">${esc(m.role)}</span>
+                  <div style="color:var(--muted)">SKU: <strong>${esc(m.assignedSku || '—')}</strong>${m.assignedCategoryId ? ` · Cat: ${esc(m.assignedCategoryId)}` : ''}</div>
+                  <div style="color:var(--muted)">${esc(m.sourceType)} · ${Math.round((m.sizeBytes || 0) / 1024)} KB</div>
+                  <div style="display:flex;gap:6px;margin-top:4px;flex-wrap:wrap">
+                    <button type="button" class="btn btn-outline btn-sm edit-media-btn" data-mid="${esc(m.id)}">Crop / Edit</button>
+                    ${isAdminOrOwner() ? `<button type="button" class="btn btn-danger btn-sm del-media-btn" data-mid="${esc(m.id)}">Delete</button>` : ''}
+                  </div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        ` : '<div class="admin-empty">No authorised photographs uploaded yet.</div>'}
+      </div>
+
+      <div class="admin-panel">
+        <h3>Products Marked IMAGE REQUIRED (${missing.length})</h3>
+        <p style="font-size:12px;color:var(--muted)">${missing.slice(0, 35).map(p => `<code>${esc(p.sku)}</code> (${esc(p.name)})`).join(' · ')}${missing.length > 35 ? ` … and ${missing.length - 35} more` : ''}</p>
+      </div>
+    `;
+
+    const dz = $('#mediaDropzone');
+    const fi = $('#mlFileInput');
+    dz.addEventListener('click', () => fi.click());
+    dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('dragover'); });
+    dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+    dz.addEventListener('drop', e => {
+      e.preventDefault();
+      dz.classList.remove('dragover');
+      handleBatchUpload(e.dataTransfer.files);
+    });
+    fi.addEventListener('change', () => handleBatchUpload(fi.files));
+
+    async function handleBatchUpload(fileList) {
+      const files = [...(fileList || [])].slice(0, 20);
+      if (!files.length) return;
+      $('#mlUploadFb').textContent = `Optimising ${files.length} image(s) to WebP and uploading…`;
+      try {
+        const prepared = await Promise.all(files.map(f => optimiseFileToWebp(f)));
+        const payload = {
+          files: prepared.map(p => ({
+            originalName: p.originalName,
+            dataUrl: p.dataUrl,
+            role: $('#mlRole').value,
+            sourceType: $('#mlSource').value,
+            rightsInfo: $('#mlRights').value,
+            altText: $('#mlAlt').value,
+            assignedSku: $('#mlSku').value,
+            assignedCategoryId: $('#mlCat').value
+          }))
+        };
+        const res = await api('/api/admin/media/upload', { method: 'POST', body: JSON.stringify(payload) });
+        showToast(`Uploaded ${res.count} image(s)!`);
+        await loadConfig();
+        await loadProducts();
+        renderMediaAdmin(panel);
+      } catch (err) {
+        $('#mlUploadFb').textContent = err.message;
+      }
+    }
+
+    $('#dlMediaCsvBtn').addEventListener('click', () => downloadAuthedFile('/api/admin/media/template.csv', 'media-sku-mapping-template.csv'));
+    $('#applyMediaCsvBtn').addEventListener('click', async () => {
+      try {
+        const res = await api('/api/admin/media/assign-csv', { method: 'POST', body: JSON.stringify({ csvText: $('#mediaCsvInput').value }) });
+        showToast(res.message);
+        await loadConfig();
+        await loadProducts();
+        renderMediaAdmin(panel);
+      } catch (err) { $('#mediaCsvFb').textContent = err.message; }
+    });
+
+    $$('.edit-media-btn').forEach(btn => btn.addEventListener('click', () => {
+      const item = items.find(x => x.id === btn.dataset.mid);
+      if (item) openMediaEditorModal(item, roles, rightsSources, products, panel);
+    }));
+
+    $$('.del-media-btn').forEach(btn => btn.addEventListener('click', async () => {
+      if (!confirm('Delete this image permanently from Media Library?')) return;
+      await api(`/api/admin/media/${btn.dataset.mid}`, { method: 'DELETE' });
+      showToast('Media deleted.');
+      await loadConfig();
+      await loadProducts();
+      renderMediaAdmin(panel);
+    }));
+  }
+
+  function openMediaEditorModal(item, roles, rightsSources, products, panel) {
+    let rotation = 0;
+    let cropMode = 'full';
+    let brightness = 100;
+    let editedDataUrl = '';
+
+    showModal(`
+      <span class="eyebrow dark-eyebrow">IMAGE EDITOR &amp; ASSIGNMENT</span>
+      <h2 id="modalHeading">${esc(item.originalName)}</h2>
+      <div class="crop-canvas-wrap"><canvas id="cropCanvas" style="max-width:100%;max-height:280px"></canvas></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+        <button type="button" class="btn btn-outline btn-sm" id="rotBtn">Rotate 90°</button>
+        <button type="button" class="btn btn-outline btn-sm" id="cropSqBtn">Crop 1:1 Square</button>
+        <button type="button" class="btn btn-outline btn-sm" id="cropFullBtn">Reset Full</button>
+        <label style="margin:0;display:flex;align-items:center;gap:6px">Brightness <input id="brightRange" type="range" min="70" max="130" value="100" style="width:90px;margin:0"></label>
+      </div>
+      <form id="mediaEditForm" class="admin-form">
+        <label>Role<select name="role">${roles.map(r => `<option ${item.role === r ? 'selected' : ''}>${esc(r)}</option>`).join('')}</select></label>
+        <label>Source &amp; Rights<select name="sourceType">${rightsSources.map(s => `<option ${item.sourceType === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></label>
+        <label>Assign to SKU<select name="assignedSku"><option value="">— Unassigned —</option>${products.filter(p => p.active).map(p => `<option value="${esc(p.sku)}" ${item.assignedSku === p.sku ? 'selected' : ''}>${esc(p.sku)} · ${esc(p.name)}</option>`).join('')}</select></label>
+        <label>Assign to Category<select name="assignedCategoryId"><option value="">— None —</option>${state.categories.map(c => `<option value="${esc(c.id)}" ${item.assignedCategoryId === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>
+        <label class="wide">Alt text<input name="altText" value="${esc(item.altText || '')}"></label>
+        <label class="wide">Rights note<input name="rightsInfo" value="${esc(item.rightsInfo || '')}"></label>
+        <label class="wide">Replace image file (optional)<input type="file" id="replaceFile" accept="image/jpeg,image/png,image/webp"></label>
+        <div class="wide"><button type="submit" class="btn btn-maroon">Save Image Changes →</button></div>
+      </form>
+    `, true);
+
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    const redraw = () => {
+      const canvas = $('#cropCanvas');
+      if (!canvas || !img.width) return;
+      const ctx = canvas.getContext('2d');
+      const side = Math.min(img.width, img.height);
+      const sx = cropMode === 'square' ? (img.width - side) / 2 : 0;
+      const sy = cropMode === 'square' ? (img.height - side) / 2 : 0;
+      const sw = cropMode === 'square' ? side : img.width;
+      const sh = cropMode === 'square' ? side : img.height;
+      const rotSwap = rotation % 180 !== 0;
+      canvas.width = rotSwap ? sh : sw;
+      canvas.height = rotSwap ? sw : sh;
+      ctx.save();
+      ctx.filter = `brightness(${brightness}%)`;
+      ctx.translate(canvas.width / 2, canvas.height / 2);
+      ctx.rotate((rotation * Math.PI) / 180);
+      ctx.drawImage(img, sx, sy, sw, sh, -sw / 2, -sh / 2, sw, sh);
+      ctx.restore();
+      editedDataUrl = canvas.toDataURL('image/webp', 0.86);
+    };
+    img.onload = redraw;
+    img.src = item.url;
+
+    $('#rotBtn').addEventListener('click', () => { rotation = (rotation + 90) % 360; redraw(); });
+    $('#cropSqBtn').addEventListener('click', () => { cropMode = 'square'; redraw(); });
+    $('#cropFullBtn').addEventListener('click', () => { cropMode = 'full'; rotation = 0; brightness = 100; $('#brightRange').value = 100; redraw(); });
+    $('#brightRange').addEventListener('input', e => { brightness = Number(e.target.value); redraw(); });
+    $('#replaceFile').addEventListener('change', async e => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      const opt = await optimiseFileToWebp(f);
+      img.src = opt.dataUrl;
+    });
+
+    $('#mediaEditForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const body = Object.fromEntries(new FormData(e.currentTarget).entries());
+      if (rotation !== 0 || cropMode !== 'full' || brightness !== 100 || $('#replaceFile').files?.length) {
+        body.dataUrl = editedDataUrl;
+      }
+      await api(`/api/admin/media/${item.id}`, { method: 'PATCH', body: JSON.stringify(body) });
+      closeModal();
+      showToast('Media updated.');
+      await loadConfig();
+      await loadProducts();
+      renderMediaAdmin(panel);
+    });
+  }
+
+  async function renderCategoriesAdmin(panel) {
+    const categories = await api('/api/admin/categories');
+    panel.innerHTML = `
+      <div class="admin-panel">
+        <h3>Create Category</h3>
+        <form id="catForm" class="admin-form">
+          <label>Category name<input name="name" required placeholder="e.g. Roasted Snacks"></label>
+          <label>Monogram code (3 chars)<input name="code" maxlength="6" placeholder="RSN"></label>
+          <label class="wide">Description<input name="description" placeholder="Short category summary"></label>
+          <div class="wide"><button type="submit" class="btn btn-maroon">Add category →</button><span id="catErr" class="modal-error"></span></div>
+        </form>
+      </div>
+      <div class="admin-panel">
+        <h3>Store Categories (${categories.length})</h3>
+        <table class="admin-table">
+          <thead><tr><th>Code</th><th>Name</th><th>Slug ID</th><th>Image</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody>
+            ${categories.map(c => `
+              <tr>
+                <td><strong>${esc(c.code || c.icon)}</strong></td>
+                <td>${esc(c.name)}<br><small>${esc(c.description || '')}</small></td>
+                <td><code>${esc(c.id)}</code></td>
+                <td>${c.imageUrl ? `<img src="${esc(c.imageUrl)}" alt="" style="width:42px;height:42px;object-fit:cover;border-radius:3px">` : '<span class="status-pill warn">IMAGE REQUIRED</span>'}</td>
+                <td><span class="status-pill ${c.active !== false ? 'ok' : ''}">${c.active !== false ? 'Active' : 'Hidden'}</span></td>
+                <td>
+                  ${isAdminOrOwner() ? `<button type="button" class="toggle-cat-btn" data-id="${esc(c.id)}" data-active="${c.active !== false}">${c.active !== false ? 'Hide' : 'Show'}</button>` : '—'}
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+    $('#catForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const body = Object.fromEntries(new FormData(e.currentTarget).entries());
+      try {
+        await api('/api/admin/categories', { method: 'POST', body: JSON.stringify(body) });
+        showToast('Category added.');
+        await loadConfig();
+        renderCategoriesAdmin(panel);
+      } catch (err) { $('#catErr').textContent = err.message; }
+    });
+    $$('.toggle-cat-btn').forEach(btn => btn.addEventListener('click', async () => {
+      await api(`/api/admin/categories/${btn.dataset.id}`, { method: 'PATCH', body: JSON.stringify({ active: btn.dataset.active !== 'true' }) });
+      await loadConfig();
+      renderCategoriesAdmin(panel);
+    }));
+  }
+
+  async function renderGiftBoxesAdmin(panel) {
+    const products = await api('/api/admin/products');
+    const giftBoxes = products.filter(p => p.categoryId === 'gift-boxes' && p.active);
+    panel.innerHTML = `
+      <div class="admin-panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px">
+          <h3 style="margin:0">Gift Boxes &amp; Hampers (${giftBoxes.length})</h3>
+          <button type="button" class="btn btn-maroon btn-sm" id="newGiftBoxBtn">+ Add Gift Box</button>
+        </div>
+        <p style="font-size:12px;color:var(--muted)">Manage festive hampers, wedding boxes, and corporate gift assortments. Assign photos in Media Library using role <code>GIFT BOX IMAGE</code>.</p>
+        ${productTable(giftBoxes, false)}
+      </div>
+    `;
+    $('#newGiftBoxBtn').addEventListener('click', () => {
+      state.editingProduct = { categoryId: 'gift-boxes', name: '', pricePerKg: 1499, wholesalePricePerKg: 1180 };
+      state.adminSection = 'products';
+      renderAdmin();
+    });
+    $$('.edit-product').forEach(btn => btn.addEventListener('click', () => {
+      state.editingProduct = products.find(p => p.id === btn.dataset.id);
+      state.adminSection = 'products';
+      renderAdmin();
     }));
   }
 

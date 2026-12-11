@@ -641,4 +641,84 @@ describe('Dakshayini Dry Fruits E-commerce API & E2E Tests', () => {
     assert.ok('outOfStockCount' in overview.data.metrics);
     assert.equal(overview.data.categorySales.length, 6);
   });
+
+  it('enforces IMAGE_REQUIRED status, Media Library upload/roles/CSV SKU assignment, and Category Management', async () => {
+    const allProds = await req('/api/products');
+    assert.ok(allProds.data.length >= 80, `Expected >= 80 products, got ${allProds.data.length}`);
+    const almond = allProds.data.find(p => p.sku === 'DKY-ALM-CAL');
+    assert.equal(almond.imageStatus, 'IMAGE_REQUIRED');
+    assert.equal(almond.emoji, '');
+
+    // Upload authorised PNG image into Media Library (initially unassigned)
+    const pngBytes = Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c489', 'hex');
+    const dataUrl = `data:image/png;base64,${pngBytes.toString('base64')}`;
+
+    const up = await req('/api/admin/media/upload', {
+      method: 'POST',
+      token: adminToken,
+      body: {
+        files: [
+          { originalName: 'almonds-main.png', dataUrl, role: 'PRIMARY PRODUCT IMAGE', sourceType: 'Original Dakshayini Photo', altText: 'Almonds' },
+          { originalName: 'home-banner.png', dataUrl, role: 'HOMEPAGE BANNER', sourceType: 'Original Dakshayini Photo', altText: 'Banner' }
+        ]
+      }
+    });
+    assert.equal(up.status, 201);
+    assert.equal(up.data.count, 2);
+    const mediaId = up.data.uploaded[0].id;
+
+    // Assign via CSV mapping template
+    const csvMap = await req('/api/admin/media/assign-csv', {
+      method: 'POST',
+      token: adminToken,
+      body: {
+        csvText: 'filename,sku,role,altText,sourceType,rightsInfo\nalmonds-main.png,DKY-ALM-CAL,PRIMARY PRODUCT IMAGE,California Almonds Pack,Original Dakshayini Photo,Studio shot'
+      }
+    });
+    assert.equal(csvMap.status, 200);
+    assert.equal(csvMap.data.updatedCount, 1);
+
+    const almondAfter = await req(`/api/products/${almond.id}`);
+    assert.equal(almondAfter.data.imageStatus, 'READY');
+    assert.equal(almondAfter.data.images.length, 1);
+
+    // Public config reflects HOMEPAGE BANNER
+    const cfg = await req('/api/config');
+    assert.ok(cfg.data.banners.homepage.url.startsWith('/uploads/'));
+
+    // Delete media reverts product back to IMAGE_REQUIRED
+    const delMedia = await req(`/api/admin/media/${mediaId}`, { method: 'DELETE', token: adminToken });
+    assert.equal(delMedia.status, 200);
+    const almondReverted = await req(`/api/products/${almond.id}`);
+    assert.equal(almondReverted.data.imageStatus, 'IMAGE_REQUIRED');
+
+    // Category CRUD & non-empty protection
+    const catCreate = await req('/api/admin/categories', {
+      method: 'POST',
+      token: adminToken,
+      body: { name: 'Roasted Snacks', code: 'RSN', description: 'Savory roasted snacks' }
+    });
+    assert.equal(catCreate.status, 201);
+    const catDel = await req(`/api/admin/categories/${catCreate.data.id}`, { method: 'DELETE', token: adminToken });
+    assert.equal(catDel.status, 200);
+    const nonEmptyDel = await req('/api/admin/categories/dates', { method: 'DELETE', token: adminToken });
+    assert.equal(nonEmptyDel.status, 400);
+  });
+
+  it('supports Market Price CSV import and median/freshness calculations', async () => {
+    const csvRes = await req('/api/admin/market-prices/import', {
+      method: 'POST',
+      token: adminToken,
+      body: {
+        csvText: 'sku,sourceName,sourceUrl,priceType,variety,grade,origin,packSizeLabel,packWeightKg,mrp,observedPackPrice,availability,dataFreshness\nDKY-CAS-320,BigBasket,https://www.bigbasket.com,retail,W320,Grade A,India,500 g,0.5,800,600,In Stock,RECENT REFERENCE PRICE'
+      }
+    });
+    assert.equal(csvRes.status, 201);
+    assert.equal(csvRes.data.imported, 1);
+
+    const dash = await req('/api/admin/market-prices', { token: adminToken });
+    const casRow = dash.data.comparison.find(c => c.sku === 'DKY-CAS-320');
+    assert.ok(casRow.retailStats.median > 0);
+    assert.equal(casRow.freshness, 'RECENT REFERENCE PRICE');
+  });
 });

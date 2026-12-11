@@ -14,6 +14,7 @@ const { createPaymentsRouter } = require('./routes/payments');
 const { createAdminRouter } = require('./routes/admin');
 const { createMarketRouter } = require('./routes/market');
 const { createB2BRouter } = require('./routes/b2b');
+const { createMediaRouter } = require('./routes/media');
 
 function createApp() {
   const cfg = getConfig();
@@ -41,9 +42,10 @@ function createApp() {
     credentials: true
   }));
 
-  // Allow larger payload only for admin image upload endpoint
+  // Allow larger payload for admin image upload / Media Library batch endpoints
   app.use('/api/admin/uploads', express.raw({ type: ['image/jpeg', 'image/png', 'image/webp'], limit: '2mb' }));
   app.use('/api/admin/uploads', express.json({ limit: '4mb' }));
+  app.use('/api/admin/media', express.json({ limit: '16mb' }));
 
   app.use(express.json({
     limit: '1mb',
@@ -79,6 +81,7 @@ function createApp() {
   app.use('/api', createOrdersRouter());
   app.use('/api/payments', createPaymentsRouter());
   app.use('/api/b2b', createB2BRouter());
+  app.use('/api/admin/media', createMediaRouter());
   app.use('/api/admin/market-prices', createMarketRouter());
   app.use('/api/admin', createAdminRouter());
 

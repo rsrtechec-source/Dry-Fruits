@@ -34,8 +34,10 @@ function publicProductView(p) {
     weight: p.weight,
     stock: p.stock,
     lowStockThreshold: p.lowStockThreshold ?? 5,
-    emoji: p.emoji,
+    emoji: '',
     images: Array.isArray(p.images) ? p.images : [],
+    media: Array.isArray(p.media) ? p.media : [],
+    imageStatus: (Array.isArray(p.images) && p.images.length > 0) ? 'READY' : 'IMAGE_REQUIRED',
     featured: Boolean(p.featured),
     newArrival: Boolean(p.newArrival),
     bestSeller: Boolean(p.bestSeller),
@@ -112,11 +114,14 @@ function createPublicRouter() {
       socialLinks: s.socialLinks || {},
       verifiedFlags: s.verifiedFlags || {},
       isPlaceholderContact,
-      categories: CATEGORIES
+      banners: storeManager.store.banners || {},
+      categories: (storeManager.store.categories || CATEGORIES).filter(c => c.active !== false)
     });
   });
 
-  router.get('/categories', (req, res) => res.json(CATEGORIES));
+  router.get('/categories', (req, res) => {
+    res.json((storeManager.store.categories || CATEGORIES).filter(c => c.active !== false));
+  });
 
   router.get('/products', (req, res) => {
     const categoryId = clean(req.query.category, 80);

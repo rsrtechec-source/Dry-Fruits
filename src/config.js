@@ -4,12 +4,38 @@ const crypto = require('crypto');
 const ROOT_DIR = path.resolve(__dirname, '..');
 
 const CATEGORIES = [
-  { id: 'nuts-dry-fruits', name: 'Nuts & Dry Fruits', icon: '🥜', description: 'Everyday favourites and premium nuts.' },
-  { id: 'dates', name: 'Dates', icon: '🌴', description: 'Naturally sweet dates for every day.' },
-  { id: 'exclusives', name: 'Dakshayini Exclusives', icon: '✨', description: 'Curated mixes and signature selections.' },
-  { id: 'berries', name: 'Berries', icon: '🍒', description: 'Colourful, delicious dried berries.' },
-  { id: 'seeds-more', name: 'Seeds & More', icon: '🌱', description: 'Seeds, breakfast mixes and more.' },
-  { id: 'gift-boxes', name: 'Gift Boxes', icon: '🎁', description: 'Thoughtful hampers for special moments.' }
+  { id: 'nuts-dry-fruits', name: 'Nuts & Dry Fruits', code: 'N&D', icon: 'N&D', imageUrl: '', altText: '', description: 'Everyday favourites and premium nuts.' },
+  { id: 'dates', name: 'Dates', code: 'DAT', icon: 'DAT', imageUrl: '', altText: '', description: 'Naturally sweet dates for every day.' },
+  { id: 'exclusives', name: 'Dakshayini Exclusives', code: 'EXC', icon: 'EXC', imageUrl: '', altText: '', description: 'Curated mixes and signature selections.' },
+  { id: 'berries', name: 'Berries', code: 'BER', icon: 'BER', imageUrl: '', altText: '', description: 'Colourful, delicious dried berries.' },
+  { id: 'seeds-more', name: 'Seeds & More', code: 'SED', icon: 'SED', imageUrl: '', altText: '', description: 'Seeds, breakfast mixes and more.' },
+  { id: 'gift-boxes', name: 'Gift Boxes', code: 'GFT', icon: 'GFT', imageUrl: '', altText: '', description: 'Thoughtful hampers for special moments.' }
+];
+
+const IMAGE_ROLES = [
+  'PRIMARY PRODUCT IMAGE',
+  'PRODUCT GALLERY',
+  'PRODUCT PACKAGING',
+  'NUTRITION LABEL',
+  'CATEGORY IMAGE',
+  'HOMEPAGE BANNER',
+  'GIFT BOX IMAGE',
+  'PROMOTIONAL BANNER',
+  'BRAND STORY IMAGE'
+];
+
+const IMAGE_RIGHTS_SOURCES = [
+  'Original Dakshayini Photo',
+  'Authorised Supplier',
+  'Licensed Commercial',
+  'Explicit Permission'
+];
+
+const MARKET_FRESHNESS = [
+  'LIVE SOURCE DATA',
+  'RECENT REFERENCE PRICE',
+  'STALE REFERENCE PRICE',
+  'MANUALLY ENTERED PRICE'
 ];
 
 const ORDER_STATUSES = ['Placed', 'Confirmed', 'Processing', 'Packed', 'Shipped', 'Delivered', 'Cancelled', 'Refunded'];
@@ -89,6 +115,9 @@ function getConfig() {
 module.exports = {
   ROOT_DIR,
   CATEGORIES,
+  IMAGE_ROLES,
+  IMAGE_RIGHTS_SOURCES,
+  MARKET_FRESHNESS,
   ORDER_STATUSES,
   PAYMENT_STATUSES,
   STAFF_ROLES,

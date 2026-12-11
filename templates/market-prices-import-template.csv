@@ -1,0 +1,4 @@
+sku,sourceName,sourceUrl,priceType,variety,grade,origin,packSizeLabel,packWeightKg,mrp,observedPackPrice,availability,dataFreshness
+DKY-ALM-CAL,Happilo,https://happilo.com,retail,California Nonpareil,Grade A,USA,500 g,0.5,845,549,In Stock,RECENT REFERENCE PRICE
+DKY-CAS-320,Nutraj,https://www.nutraj.com,retail,W320,Grade A,India,500 g,0.5,749,679,In Stock,RECENT REFERENCE PRICE
+DKY-DAT-AJW,BigBasket,https://www.bigbasket.com,retail,Madinah Ajwa,Grade A,Saudi Arabia,500 g,0.5,1400,646,In Stock,RECENT REFERENCE PRICE

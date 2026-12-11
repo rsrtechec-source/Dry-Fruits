@@ -72,7 +72,8 @@ function normaliseProductPayload(body, existing = null) {
       .slice(0, 8);
   }
 
-  if (!name || !CATEGORIES.some(c => c.id === categoryId)) {
+  const cats = storeManager.store?.categories?.length ? storeManager.store.categories : CATEGORIES;
+  if (!name || !cats.some(c => c.id === categoryId)) {
     throw new AppError(400, 'Provide a valid product name and category.');
   }
   if (price <= 0 || stock < 0 || compareAtPrice < 0 || costPrice < 0) {
@@ -148,8 +149,10 @@ function normaliseProductPayload(body, existing = null) {
     weight: weight || variants[0].label,
     stock,
     lowStockThreshold,
-    emoji,
+    emoji: '',
     images,
+    media: Array.isArray(body.media) ? body.media : (existing?.media || []),
+    imageStatus: images.length > 0 ? 'READY' : 'IMAGE_REQUIRED',
     featured,
     newArrival,
     bestSeller,
@@ -225,7 +228,8 @@ function createAdminRouter() {
     const monthlySales = money(allValidOrders.filter(o => String(o.createdAt).startsWith(monthStr)).reduce((s, o) => s + o.total, 0));
 
     // Category-wise & product-wise sales + estimated gross profit from recorded costPrice
-    const catRevenue = Object.fromEntries(CATEGORIES.map(c => [c.id, 0]));
+    const storeCats = store.categories?.length ? store.categories : CATEGORIES;
+    const catRevenue = Object.fromEntries(storeCats.map(c => [c.id, 0]));
     const prodSalesMap = new Map();
     let recordedCostTotal = 0;
     let coveredRevenue = 0;
@@ -276,7 +280,7 @@ function createAdminRouter() {
         estimatedMarginOnCostedItems: coveredRevenue > 0 ? money(coveredRevenue - recordedCostTotal) : 0,
         costedRevenueCoverage: money(coveredRevenue)
       },
-      categorySales: CATEGORIES.map(c => ({ id: c.id, name: c.name, revenue: catRevenue[c.id] || 0 })),
+      categorySales: storeCats.map(c => ({ id: c.id, name: c.name, revenue: catRevenue[c.id] || 0 })),
       topProducts: [...prodSalesMap.values()].sort((a, b) => b.revenue - a.revenue).slice(0, 8),
       lowStock: [...outOfStock, ...lowStock],
       recentOrders,
@@ -353,6 +357,61 @@ function createAdminRouter() {
     res.json(product);
   }));
 
+  router.get('/products/template.csv', (req, res) => {
+    const lines = [
+      'sku,name,categoryId,origin,varietyGrade,qualityClass,pricePerKg,mrpPerKg,wholesalePricePerKg,minOrderQuantityKg,taxRate,description',
+      'DKY-ALM-NEW,California Almonds,nuts-dry-fruits,USA,Nonpareil 23/25,Grade A,920,1080,780,5,5,Whole California almonds packed in food-grade pouches.'
+    ];
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', 'attachment; filename="products-import-template.csv"');
+    res.send(lines.join('\r\n'));
+  });
+
+  // Category Management
+  router.get('/categories', (req, res) => {
+    res.json(storeManager.store.categories || CATEGORIES);
+  });
+
+  router.post('/categories', requireAdmin, asyncRoute(async (req, res) => {
+    const name = clean(req.body.name, 80);
+    const id = clean(req.body.id || name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), 60);
+    const code = clean(req.body.code || name.slice(0, 3).toUpperCase(), 6);
+    const description = clean(req.body.description || '', 200);
+    if (!name || !id) throw new AppError(400, 'Category name and slug ID are required.');
+    const list = storeManager.store.categories || CATEGORIES;
+    if (list.some(c => c.id === id)) throw new AppError(409, 'A category with this ID already exists.');
+    const created = { id, name, code, icon: code, imageUrl: clean(req.body.imageUrl || '', 300), altText: clean(req.body.altText || name, 120), description, active: true };
+    storeManager.store.categories.push(created);
+    storeManager.recordAudit({ actor: req.user, action: 'category.create', entityType: 'category', entityId: id, summary: `Created category ${name}` });
+    await storeManager.save();
+    res.status(201).json(created);
+  }));
+
+  router.patch('/categories/:id', requireAdmin, asyncRoute(async (req, res) => {
+    const cat = (storeManager.store.categories || []).find(c => c.id === req.params.id);
+    if (!cat) throw new AppError(404, 'Category not found.');
+    if (req.body.name !== undefined) cat.name = clean(req.body.name, 80);
+    if (req.body.code !== undefined) { cat.code = clean(req.body.code, 6); cat.icon = cat.code; }
+    if (req.body.description !== undefined) cat.description = clean(req.body.description, 200);
+    if (req.body.imageUrl !== undefined) cat.imageUrl = clean(req.body.imageUrl, 300);
+    if (req.body.altText !== undefined) cat.altText = clean(req.body.altText, 120);
+    if (req.body.active !== undefined) cat.active = Boolean(req.body.active);
+    storeManager.recordAudit({ actor: req.user, action: 'category.update', entityType: 'category', entityId: cat.id, summary: `Updated category ${cat.name}` });
+    await storeManager.save();
+    res.json(cat);
+  }));
+
+  router.delete('/categories/:id', requireAdmin, asyncRoute(async (req, res) => {
+    const idx = (storeManager.store.categories || []).findIndex(c => c.id === req.params.id);
+    if (idx === -1) throw new AppError(404, 'Category not found.');
+    const hasProducts = storeManager.store.products.some(p => p.active && p.categoryId === req.params.id);
+    if (hasProducts) throw new AppError(400, 'Reassign or archive active products in this category before deleting it.');
+    const [removed] = storeManager.store.categories.splice(idx, 1);
+    storeManager.recordAudit({ actor: req.user, action: 'category.delete', entityType: 'category', entityId: removed.id, summary: `Deleted category ${removed.name}` });
+    await storeManager.save();
+    res.json({ message: 'Category deleted.' });
+  }));
+
   router.delete('/products/:id', requireAdmin, asyncRoute(async (req, res) => {
     const product = storeManager.store.products.find(p => p.id === req.params.id);
     if (!product) throw new AppError(404, 'Product not found.');
@@ -385,6 +444,61 @@ function createAdminRouter() {
     });
     await storeManager.save();
     res.json(product);
+  }));
+
+  router.get('/products/template.csv', (req, res) => {
+    const lines = [
+      'sku,name,categoryId,origin,varietyGrade,qualityClass,pricePerKg,mrpPerKg,wholesalePricePerKg,minOrderQuantityKg,taxRate,description',
+      'DKY-ALM-NEW,California Almonds,nuts-dry-fruits,USA,Nonpareil 23/25,Grade A,920,1080,780,5,5,Whole California almonds packed in food-grade pouches.'
+    ];
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', 'attachment; filename="products-import-template.csv"');
+    res.send(lines.join('\r\n'));
+  });
+
+  // Category Management
+  router.get('/categories', (req, res) => {
+    res.json(storeManager.store.categories || CATEGORIES);
+  });
+
+  router.post('/categories', requireAdmin, asyncRoute(async (req, res) => {
+    const name = clean(req.body.name, 80);
+    const id = clean(req.body.id || name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), 60);
+    const code = clean(req.body.code || name.slice(0, 3).toUpperCase(), 6);
+    const description = clean(req.body.description || '', 200);
+    if (!name || !id) throw new AppError(400, 'Category name and slug ID are required.');
+    const list = storeManager.store.categories || CATEGORIES;
+    if (list.some(c => c.id === id)) throw new AppError(409, 'A category with this ID already exists.');
+    const created = { id, name, code, icon: code, imageUrl: clean(req.body.imageUrl || '', 300), altText: clean(req.body.altText || name, 120), description, active: true };
+    storeManager.store.categories.push(created);
+    storeManager.recordAudit({ actor: req.user, action: 'category.create', entityType: 'category', entityId: id, summary: `Created category ${name}` });
+    await storeManager.save();
+    res.status(201).json(created);
+  }));
+
+  router.patch('/categories/:id', requireAdmin, asyncRoute(async (req, res) => {
+    const cat = (storeManager.store.categories || []).find(c => c.id === req.params.id);
+    if (!cat) throw new AppError(404, 'Category not found.');
+    if (req.body.name !== undefined) cat.name = clean(req.body.name, 80);
+    if (req.body.code !== undefined) { cat.code = clean(req.body.code, 6); cat.icon = cat.code; }
+    if (req.body.description !== undefined) cat.description = clean(req.body.description, 200);
+    if (req.body.imageUrl !== undefined) cat.imageUrl = clean(req.body.imageUrl, 300);
+    if (req.body.altText !== undefined) cat.altText = clean(req.body.altText, 120);
+    if (req.body.active !== undefined) cat.active = Boolean(req.body.active);
+    storeManager.recordAudit({ actor: req.user, action: 'category.update', entityType: 'category', entityId: cat.id, summary: `Updated category ${cat.name}` });
+    await storeManager.save();
+    res.json(cat);
+  }));
+
+  router.delete('/categories/:id', requireAdmin, asyncRoute(async (req, res) => {
+    const idx = (storeManager.store.categories || []).findIndex(c => c.id === req.params.id);
+    if (idx === -1) throw new AppError(404, 'Category not found.');
+    const hasProducts = storeManager.store.products.some(p => p.active && p.categoryId === req.params.id);
+    if (hasProducts) throw new AppError(400, 'Reassign or archive active products in this category before deleting it.');
+    const [removed] = storeManager.store.categories.splice(idx, 1);
+    storeManager.recordAudit({ actor: req.user, action: 'category.delete', entityType: 'category', entityId: removed.id, summary: `Deleted category ${removed.name}` });
+    await storeManager.save();
+    res.json({ message: 'Category deleted.' });
   }));
 
   // Safe image upload (base64 dataUrl or raw binary with magic-byte validation)
@@ -504,6 +618,61 @@ function createAdminRouter() {
     });
     await storeManager.save();
     res.json(product);
+  }));
+
+  router.get('/products/template.csv', (req, res) => {
+    const lines = [
+      'sku,name,categoryId,origin,varietyGrade,qualityClass,pricePerKg,mrpPerKg,wholesalePricePerKg,minOrderQuantityKg,taxRate,description',
+      'DKY-ALM-NEW,California Almonds,nuts-dry-fruits,USA,Nonpareil 23/25,Grade A,920,1080,780,5,5,Whole California almonds packed in food-grade pouches.'
+    ];
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', 'attachment; filename="products-import-template.csv"');
+    res.send(lines.join('\r\n'));
+  });
+
+  // Category Management
+  router.get('/categories', (req, res) => {
+    res.json(storeManager.store.categories || CATEGORIES);
+  });
+
+  router.post('/categories', requireAdmin, asyncRoute(async (req, res) => {
+    const name = clean(req.body.name, 80);
+    const id = clean(req.body.id || name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), 60);
+    const code = clean(req.body.code || name.slice(0, 3).toUpperCase(), 6);
+    const description = clean(req.body.description || '', 200);
+    if (!name || !id) throw new AppError(400, 'Category name and slug ID are required.');
+    const list = storeManager.store.categories || CATEGORIES;
+    if (list.some(c => c.id === id)) throw new AppError(409, 'A category with this ID already exists.');
+    const created = { id, name, code, icon: code, imageUrl: clean(req.body.imageUrl || '', 300), altText: clean(req.body.altText || name, 120), description, active: true };
+    storeManager.store.categories.push(created);
+    storeManager.recordAudit({ actor: req.user, action: 'category.create', entityType: 'category', entityId: id, summary: `Created category ${name}` });
+    await storeManager.save();
+    res.status(201).json(created);
+  }));
+
+  router.patch('/categories/:id', requireAdmin, asyncRoute(async (req, res) => {
+    const cat = (storeManager.store.categories || []).find(c => c.id === req.params.id);
+    if (!cat) throw new AppError(404, 'Category not found.');
+    if (req.body.name !== undefined) cat.name = clean(req.body.name, 80);
+    if (req.body.code !== undefined) { cat.code = clean(req.body.code, 6); cat.icon = cat.code; }
+    if (req.body.description !== undefined) cat.description = clean(req.body.description, 200);
+    if (req.body.imageUrl !== undefined) cat.imageUrl = clean(req.body.imageUrl, 300);
+    if (req.body.altText !== undefined) cat.altText = clean(req.body.altText, 120);
+    if (req.body.active !== undefined) cat.active = Boolean(req.body.active);
+    storeManager.recordAudit({ actor: req.user, action: 'category.update', entityType: 'category', entityId: cat.id, summary: `Updated category ${cat.name}` });
+    await storeManager.save();
+    res.json(cat);
+  }));
+
+  router.delete('/categories/:id', requireAdmin, asyncRoute(async (req, res) => {
+    const idx = (storeManager.store.categories || []).findIndex(c => c.id === req.params.id);
+    if (idx === -1) throw new AppError(404, 'Category not found.');
+    const hasProducts = storeManager.store.products.some(p => p.active && p.categoryId === req.params.id);
+    if (hasProducts) throw new AppError(400, 'Reassign or archive active products in this category before deleting it.');
+    const [removed] = storeManager.store.categories.splice(idx, 1);
+    storeManager.recordAudit({ actor: req.user, action: 'category.delete', entityType: 'category', entityId: removed.id, summary: `Deleted category ${removed.name}` });
+    await storeManager.save();
+    res.json({ message: 'Category deleted.' });
   }));
 
   // Orders management

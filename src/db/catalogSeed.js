@@ -89,8 +89,10 @@ function makeItem(spec) {
     weight: primary.label,
     stock: finalVariants.reduce((s, v) => s + v.stock, 0),
     lowStockThreshold: 5,
-    emoji,
+    emoji: '',
     images: [],
+    media: [],
+    imageStatus: 'IMAGE_REQUIRED',
     featured: Boolean(flags.featured),
     newArrival: Boolean(flags.newArrival),
     bestSeller: Boolean(flags.bestSeller),
@@ -161,6 +163,7 @@ const CATALOG_SPECS = [
   ['DKY-DAT-KAL', 'dates', 'Kalmi Dates', '🌴', 940, 1090, 800, 'Saudi Arabia (Sample)', 'Classic Kalmi', 'Selected Grade', { tags: ['dates', 'kalmi'] }],
   ['DKY-DAT-ZAH', 'dates', 'Zahidi Dates', '🌴', 460, 550, 385, 'Iran / Iraq (Sample)', 'Semi-Dry Golden', 'Everyday Grade', { tags: ['dates', 'zahidi'] }],
   ['DKY-DAT-SDL', 'dates', 'Premium Seedless Dates', '🌴', 540, 640, 455, 'UAE / Iran (Sample)', 'Pitted Soft Dates', 'Kitchen & Snack', { tags: ['dates', 'seedless'] }],
+  ['DKY-DAT-OMN', 'dates', 'Omani Dates', '🌴', 490, 580, 410, 'Oman (Sample)', 'Fardh / Khalas', 'Everyday Grade', { tags: ['dates', 'omani'] }],
   ['DKY-DAT-ORG', 'dates', 'Organic Dates', '🌴', 1180, 1360, 1010, 'Saudi Arabia (Sample)', 'Unprocessed Selection', 'Certification to be verified', { newArrival: true, tags: ['dates'] }],
 
   // C. BERRIES (8)
@@ -197,6 +200,7 @@ const CATALOG_SPECS = [
   ['DKY-EXC-BRK', 'exclusives', 'Healthy Breakfast Mix', '🥣', 980, 1140, 830, 'House Blend (Sample)', '6-Ingredient Morning Blend', 'Dakshayini Signature', { featured: true, tags: ['exclusives', 'breakfast'] }],
   ['DKY-EXC-TRL', 'exclusives', 'Premium Trail Mix', '✨', 1120, 1290, 950, 'House Blend (Sample)', 'Nuts, Berries & Dark Raisins', 'Travel Pack', { tags: ['exclusives', 'trail'] }],
   ['DKY-EXC-RST', 'exclusives', 'Roasted Nut Collection', '🔥', 1340, 1540, 1140, 'House Blend (Sample)', 'Dry-Roasted Assorted Nuts', 'Party Snack', { tags: ['exclusives', 'roasted'] }],
+  ['DKY-EXC-COL', 'exclusives', 'Breakfast Collection', '🥣', 1020, 1180, 860, 'House Blend (Sample)', 'Morning Nuts, Seeds & Berries', 'Dakshayini Signature', { tags: ['exclusives', 'breakfast'] }],
   ['DKY-EXC-ORG', 'exclusives', 'Organic Dry Fruit Collection', '🌿', 1620, 1880, 1380, 'House Blend (Sample)', 'Curated Unprocessed Assortment', 'Certification to be verified', { newArrival: true, tags: ['exclusives'] }],
 
   // F. GIFT BOXES (8)
@@ -223,39 +227,32 @@ function buildCatalogSeedProducts(uid, now) {
 }
 
 const DEFAULT_MARKET_SOURCES = [
-  {
-    id: 'src-chau-foods',
-    name: 'Chau Foods',
-    websiteUrl: 'https://www.chaufoods.com',
-    accessMethod: 'Manual / Permitted Reference Check',
-    notes: 'Indian dry fruits & nuts retail reference benchmark.'
-  },
-  {
-    id: 'src-mana-dryfruits',
-    name: 'Mana Dry Fruits',
-    websiteUrl: 'https://www.manadryfruits.com',
-    accessMethod: 'Manual / Permitted Reference Check',
-    notes: 'Retail & bulk pack reference seller.'
-  },
-  {
-    id: 'src-kns-commodity',
-    name: 'KNS Commodity Rate Updates',
-    websiteUrl: '',
-    accessMethod: 'Manual Commodity Bulletin Import',
-    notes: 'Wholesale mandi & import commodity rate reference.'
-  }
+  { id: 'src-happilo', name: 'Happilo', websiteUrl: 'https://happilo.com', accessMethod: 'Public Listing Reference Check', notes: 'Indian D2C dry-fruits retail brand.' },
+  { id: 'src-nutraj', name: 'Nutraj', websiteUrl: 'https://www.nutraj.com', accessMethod: 'Public Listing Reference Check', notes: 'Retail & bulk pack dry-fruits seller.' },
+  { id: 'src-farmley', name: 'Farmley', websiteUrl: 'https://www.farmley.com', accessMethod: 'Public Listing Reference Check', notes: 'Retail dry fruits & roasted makhana.' },
+  { id: 'src-bigbasket', name: 'BigBasket', websiteUrl: 'https://www.bigbasket.com', accessMethod: 'Public Listing Reference Check', notes: 'Indian online grocery retail reference.' },
+  { id: 'src-zepto', name: 'Zepto', websiteUrl: 'https://www.zepto.com', accessMethod: 'Public Listing Reference Check', notes: 'Quick-commerce retail offer reference.' },
+  { id: 'src-dryfruithouse', name: 'Dry Fruit House', websiteUrl: 'https://dryfruithouse.com', accessMethod: 'Public Listing Reference Check', notes: 'Specialty dry fruits & hampers.' },
+  { id: 'src-chau-foods', name: 'Chau Foods', websiteUrl: 'https://www.chaufoods.com', accessMethod: 'Manual / Permitted Reference Check', notes: 'Indian dry fruits & nuts reference.' },
+  { id: 'src-mana-dryfruits', name: 'Mana Dry Fruits', websiteUrl: 'https://www.manadryfruits.com', accessMethod: 'Manual / Permitted Reference Check', notes: 'Retail & bulk pack reference seller.' },
+  { id: 'src-kns-commodity', name: 'KNS Commodity Rate Updates', websiteUrl: '', accessMethod: 'Manual Commodity Bulletin Import', notes: 'Wholesale mandi & import commodity rate reference.' }
 ];
 
 function buildInitialMarketPrices(products, uid, now) {
   const verifiedDate = now().slice(0, 10);
   const picks = [
-    { sku: 'DKY-ALM-CAL', sourceId: 'src-chau-foods', sourceName: 'Chau Foods', priceType: 'retail', observedPrice: 495, packWeightKg: 0.5, grade: 'Nonpareil 23/25', origin: 'USA' },
-    { sku: 'DKY-ALM-CAL', sourceId: 'src-kns-commodity', sourceName: 'KNS Commodity Rate Updates', priceType: 'wholesale', observedPrice: 790, packWeightKg: 1, grade: 'Nonpareil 23/25', origin: 'USA' },
-    { sku: 'DKY-CAS-320', sourceId: 'src-mana-dryfruits', sourceName: 'Mana Dry Fruits', priceType: 'retail', observedPrice: 510, packWeightKg: 0.5, grade: 'W320', origin: 'India' },
-    { sku: 'DKY-CAS-320', sourceId: 'src-kns-commodity', sourceName: 'KNS Commodity Rate Updates', priceType: 'wholesale', observedPrice: 850, packWeightKg: 1, grade: 'W320', origin: 'India' },
-    { sku: 'DKY-DAT-AJW', sourceId: 'src-chau-foods', sourceName: 'Chau Foods', priceType: 'retail', observedPrice: 710, packWeightKg: 0.5, grade: 'Madinah Ajwa', origin: 'Saudi Arabia' },
-    { sku: 'DKY-WAL-KRN', sourceId: 'src-mana-dryfruits', sourceName: 'Mana Dry Fruits', priceType: 'retail', observedPrice: 740, packWeightKg: 0.5, grade: 'Light Halves', origin: 'Chile / India' },
-    { sku: 'DKY-SED-MKH', sourceId: 'src-kns-commodity', sourceName: 'KNS Commodity Rate Updates', priceType: 'wholesale', observedPrice: 960, packWeightKg: 1, grade: '5+ Suta', origin: 'India' }
+    { sku: 'DKY-ALM-CAL', sourceId: 'src-happilo', sourceName: 'Happilo', priceType: 'retail', observedPrice: 549, mrp: 845, packWeightKg: 0.5, packSizeLabel: '500 g', grade: 'California Nonpareil', origin: 'USA', availability: 'In Stock', freshness: 'RECENT REFERENCE PRICE' },
+    { sku: 'DKY-ALM-CAL', sourceId: 'src-nutraj', sourceName: 'Nutraj', priceType: 'retail', observedPrice: 649, mrp: 799, packWeightKg: 0.5, packSizeLabel: '500 g', grade: 'California', origin: 'USA', availability: 'In Stock', freshness: 'RECENT REFERENCE PRICE' },
+    { sku: 'DKY-ALM-CAL', sourceId: 'src-farmley', sourceName: 'Farmley', priceType: 'retail', observedPrice: 525, mrp: 899, packWeightKg: 0.5, packSizeLabel: '500 g', grade: 'California', origin: 'USA', availability: 'In Stock', freshness: 'RECENT REFERENCE PRICE' },
+    { sku: 'DKY-ALM-CAL', sourceId: 'src-kns-commodity', sourceName: 'KNS Commodity Rate Updates', priceType: 'wholesale', observedPrice: 790, mrp: 0, packWeightKg: 1, packSizeLabel: '1 kg', grade: 'Nonpareil 23/25', origin: 'USA', availability: 'In Stock', freshness: 'MANUALLY ENTERED PRICE' },
+    { sku: 'DKY-CAS-320', sourceId: 'src-happilo', sourceName: 'Happilo', priceType: 'retail', observedPrice: 589, mrp: 899, packWeightKg: 0.5, packSizeLabel: '500 g', grade: 'W320', origin: 'India', availability: 'In Stock', freshness: 'RECENT REFERENCE PRICE' },
+    { sku: 'DKY-CAS-320', sourceId: 'src-nutraj', sourceName: 'Nutraj', priceType: 'retail', observedPrice: 679, mrp: 749, packWeightKg: 0.5, packSizeLabel: '500 g', grade: 'W320', origin: 'India', availability: 'In Stock', freshness: 'RECENT REFERENCE PRICE' },
+    { sku: 'DKY-CAS-320', sourceId: 'src-farmley', sourceName: 'Farmley', priceType: 'retail', observedPrice: 549, mrp: 799, packWeightKg: 0.5, packSizeLabel: '500 g', grade: 'W320', origin: 'India', availability: 'In Stock', freshness: 'RECENT REFERENCE PRICE' },
+    { sku: 'DKY-CAS-320', sourceId: 'src-kns-commodity', sourceName: 'KNS Commodity Rate Updates', priceType: 'wholesale', observedPrice: 850, mrp: 0, packWeightKg: 1, packSizeLabel: '1 kg', grade: 'W320', origin: 'India', availability: 'In Stock', freshness: 'MANUALLY ENTERED PRICE' },
+    { sku: 'DKY-DAT-AJW', sourceId: 'src-bigbasket', sourceName: 'BigBasket', priceType: 'retail', observedPrice: 646, mrp: 1400, packWeightKg: 0.5, packSizeLabel: '500 g', grade: 'Madinah Ajwa', origin: 'Saudi Arabia', availability: 'In Stock', freshness: 'RECENT REFERENCE PRICE' },
+    { sku: 'DKY-DAT-AJW', sourceId: 'src-zepto', sourceName: 'Zepto', priceType: 'retail', observedPrice: 725, mrp: 999, packWeightKg: 0.5, packSizeLabel: '500 g', grade: 'Madinah Ajwa', origin: 'Saudi Arabia', availability: 'In Stock', freshness: 'RECENT REFERENCE PRICE' },
+    { sku: 'DKY-SED-MKH', sourceId: 'src-bigbasket', sourceName: 'BigBasket', priceType: 'retail', observedPrice: 373, mrp: 575, packWeightKg: 0.25, packSizeLabel: '250 g', grade: 'Raw Makhana', origin: 'India', availability: 'In Stock', freshness: 'RECENT REFERENCE PRICE' },
+    { sku: 'DKY-PIS-PRM', sourceId: 'src-zepto', sourceName: 'Zepto', priceType: 'retail', observedPrice: 399, mrp: 540, packWeightKg: 0.25, packSizeLabel: '250 g', grade: 'Roasted & Salted', origin: 'USA / Iran', availability: 'In Stock', freshness: 'RECENT REFERENCE PRICE' }
   ];
 
   const entries = [];
@@ -263,22 +260,31 @@ function buildInitialMarketPrices(products, uid, now) {
     const prod = products.find(p => p.sku === pick.sku);
     if (!prod) continue;
     const pricePerKg = money(pick.observedPrice / pick.packWeightKg);
+    const pricePer100g = money(pricePerKg / 10);
+    const sourceObj = DEFAULT_MARKET_SOURCES.find(s => s.id === pick.sourceId);
     entries.push({
       id: uid(),
       productId: prod.id,
       productName: prod.name,
       sku: prod.sku,
+      variety: pick.grade,
       sourceId: pick.sourceId,
       sourceName: pick.sourceName,
-      sourceUrl: DEFAULT_MARKET_SOURCES.find(s => s.id === pick.sourceId)?.websiteUrl || '',
+      sourceUrl: sourceObj?.websiteUrl || '',
       priceType: pick.priceType,
       grade: pick.grade,
       origin: pick.origin,
+      packSizeLabel: pick.packSizeLabel,
       packWeightKg: pick.packWeightKg,
+      mrp: pick.mrp || 0,
+      offerPrice: pick.observedPrice,
       observedPackPrice: pick.observedPrice,
+      pricePer100g,
       pricePerKg,
+      availability: pick.availability,
+      dataFreshness: pick.freshness,
       status: 'Verified Reference',
-      label: `Reference Price – Last Verified ${verifiedDate}`,
+      label: `${pick.freshness} – Last Verified ${verifiedDate}`,
       collectedAt: now(),
       approvedBy: ''
     });

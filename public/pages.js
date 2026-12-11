@@ -159,6 +159,10 @@
         }
       });
 
+      const mediaGallery = Array.isArray(p.media) && p.media.length
+        ? p.media
+        : images.map((url, idx) => ({ url, role: idx === 0 ? 'PRIMARY PRODUCT IMAGE' : 'PRODUCT GALLERY', altText: p.name }));
+
       const draw = () => {
         const unavailable = Number(selected.stock) <= 0;
         const wished = state.wishlist.includes(p.id);
@@ -175,9 +179,19 @@
             <div class="pd-grid">
               <div class="pd-gallery">
                 <div class="pd-main-img" id="pgMainImg" style="background:${productBg(p.categoryId)}">
-                  ${images.length ? `<img src="${esc(images[0])}" alt="${esc(p.name)}">` : `<span>${esc(p.emoji || c.icon)}</span>`}
+                  ${mediaGallery.length
+                    ? `<img src="${esc(mediaGallery[0].url)}" alt="${esc(mediaGallery[0].altText || p.name)}">`
+                    : `<div class="img-required-box"><span class="img-req-badge">IMAGE REQUIRED</span><small>${esc(p.sku)} · Upload authorised product photo in Admin Media Library</small></div>`}
                 </div>
-                ${images.length > 1 ? `<div class="pd-thumbs">${images.map((s, i) => `<button type="button" class="pd-thumb ${i === 0 ? 'active' : ''}" data-pimg="${esc(s)}"><img src="${esc(s)}" alt=""></button>`).join('')}</div>` : ''}
+                ${mediaGallery.length > 1 ? `
+                  <div class="pd-thumbs">
+                    ${mediaGallery.map((m, i) => `
+                      <button type="button" class="pd-thumb ${i === 0 ? 'active' : ''}" data-pimg="${esc(m.url)}" title="${esc(m.role)}">
+                        <img src="${esc(m.url)}" alt="${esc(m.altText || p.name)}">
+                      </button>
+                    `).join('')}
+                  </div>
+                ` : ''}
               </div>
               <div>
                 <span class="eyebrow dark-eyebrow">${esc(p.brand || 'Dakshayini Dry Fruits')}</span>
@@ -189,13 +203,13 @@
                 </div>
                 <div style="margin:14px 0;font-size:26px;font-weight:800;color:var(--maroon)">
                   ${currency(selected.price)}
-                  ${selected.compareAtPrice > selected.price ? `<del style="font-size:14px;color:#999;margin-left:8px">${currency(selected.compareAtPrice)}</del> <span class="status-pill ok">${disc}% OFF</span>` : ''}
-                  ${p.pricePerKg ? `<div style="font-size:12px;font-weight:600;color:var(--muted);margin-top:3px">Approved base rate: ${currency(p.pricePerKg)} / kg · Wholesale from ${currency(p.wholesalePricePerKg || p.pricePerKg)} / kg (MOQ ${p.minOrderQuantityKg || 5} kg)</div>` : ''}
+                  ${selected.compareAtPrice > selected.price ? `<del style="font-size:14px;color:#999;margin-left:8px">MRP ${currency(selected.compareAtPrice)}</del> <span class="status-pill ok">${disc}% OFF</span>` : ''}
+                  ${p.pricePerKg ? `<div style="font-size:12px;font-weight:600;color:var(--muted);margin-top:3px">Approved rate: ${currency(p.pricePerKg)} / kg · Wholesale from ${currency(p.wholesalePricePerKg || p.pricePerKg)} / kg (MOQ ${p.minOrderQuantityKg || 5} kg)</div>` : ''}
                 </div>
                 <p style="font-size:14px">${esc(p.description)}</p>
                 ${p.highlights?.length ? `<ul style="font-size:12px;color:var(--ink);padding-left:18px;margin:10px 0">${p.highlights.map(h => `<li>${esc(h)}</li>`).join('')}</ul>` : ''}
                 <div style="margin-top:14px">
-                  <strong style="font-size:11px;text-transform:uppercase">Select pack weight</strong>
+                  <strong style="font-size:11px;text-transform:uppercase">Select pack weight (100g – 5kg)</strong>
                   <div class="variant-pills">
                     ${variants.map(v => `<button type="button" class="variant-pill ${v.id === selected.id ? 'active' : ''}" data-pvid="${esc(v.id)}">${esc(v.label)} · ${currency(v.price)}</button>`).join('')}
                   </div>
@@ -207,7 +221,7 @@
                   <input id="pgQty" type="number" min="1" max="${Math.max(1, selected.stock)}" value="1" style="width:76px;padding:10px;border:1px solid var(--line);border-radius:3px" ${unavailable ? 'disabled' : ''}>
                   <button type="button" class="btn btn-maroon" id="pgAddBtn" ${unavailable ? 'disabled' : ''}>${unavailable ? 'Out of stock' : 'Add to bag →'}</button>
                   <button type="button" class="btn btn-outline" id="pgWishBtn">${wished ? '♥ Saved in Wishlist' : '♡ Save to Wishlist'}</button>
-                  <a class="btn btn-dark" href="#/bulk">Bulk / Wholesale Quote</a>
+                  <a class="btn btn-dark" href="#/bulk">Custom / Bulk Qty</a>
                 </div>
                 <div class="pd-specs">
                   ${p.qualityClass ? `<div><strong>Classification:</strong> ${esc(p.qualityClass)}</div>` : ''}
@@ -282,7 +296,7 @@
             <h3>Cart items (${state.cart.length})</h3>
             ${state.cart.map(item => `
               <div class="cart-line">
-                <div class="cart-line-art">${item.image ? `<img src="${esc(item.image)}" alt="">` : esc(item.emoji || '🥜')}</div>
+                <div class="cart-line-art">${item.image ? `<img src="${esc(item.image)}" alt="${esc(item.name)}">` : '<span class="img-req-mini">NO PHOTO</span>'}</div>
                 <div>
                   <strong><a href="#/product/${esc(item.productId)}">${esc(item.name)}</a></strong>
                   <small>${esc(item.weight)} · ${currency(item.price)} each</small>

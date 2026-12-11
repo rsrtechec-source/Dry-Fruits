@@ -828,3 +828,136 @@ button { cursor: pointer; }
 .bar-row { display: grid; grid-template-columns: 150px 1fr 90px; gap: 10px; align-items: center; margin: 7px 0; font-size: 12px; }
 .bar-track { height: 10px; background: #eadfd1; border-radius: 99px; overflow: hidden; }
 .bar-fill { height: 100%; background: linear-gradient(90deg, var(--maroon), var(--gold)); border-radius: 99px; }
+
+/* Authorised Media & IMAGE REQUIRED States (No Emoji Placeholders) */
+.hero-seal {
+  width: 260px;
+  height: 260px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #7d2530, #3f0e16);
+  border: 2px solid var(--gold);
+  outline: 1px solid rgba(217, 172, 97, 0.45);
+  outline-offset: -12px;
+  box-shadow: 0 26px 50px rgba(0, 0, 0, 0.35);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  color: #f6e2be;
+  position: relative;
+  z-index: 2;
+  padding: 20px;
+}
+.hero-seal .seal-sub { font-size: 9px; letter-spacing: 2.2px; color: var(--gold); font-weight: 800; }
+.hero-seal strong { font-family: 'Playfair Display', serif; font-size: 28px; line-height: 1.15; margin: 10px 0; letter-spacing: 1px; }
+.hero-seal small { font-size: 9px; letter-spacing: 1.4px; color: #e2cbb0; }
+.hero-banner-img { width: 100%; height: 360px; object-fit: cover; border-radius: 8px; border: 2px solid rgba(217, 172, 97, 0.55); box-shadow: 0 22px 45px rgba(0,0,0,0.35); position: relative; z-index: 2; }
+.promo-banner-slot img { width: 100%; max-height: 260px; object-fit: cover; display: block; }
+.story-media-frame img { width: 100%; max-height: 240px; object-fit: cover; border-radius: 6px; margin-top: 16px; border: 1px solid rgba(217,172,97,0.4); }
+.gift-art img { width: 100%; height: 100%; object-fit: cover; position: relative; z-index: 2; }
+
+.category-art img { width: 100%; height: 100%; object-fit: cover; position: relative; z-index: 1; }
+.cat-monogram {
+  width: 66px;
+  height: 66px;
+  border-radius: 50%;
+  border: 1.5px solid var(--gold);
+  background: var(--maroon);
+  color: var(--gold-light);
+  font-family: 'Playfair Display', serif;
+  font-size: 18px !important;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  letter-spacing: 0.5px;
+}
+
+.img-required-box {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 14px;
+  border: 1px dashed rgba(75, 16, 24, 0.28);
+  background: rgba(255, 253, 249, 0.78);
+  border-radius: 4px;
+  width: 78%;
+  min-height: 98px;
+}
+.img-req-badge {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  color: var(--maroon);
+  background: var(--gold-light);
+  border: 1px solid var(--gold);
+  padding: 3px 8px;
+  border-radius: 2px;
+}
+.img-required-box small {
+  margin-top: 6px;
+  font-size: 10px;
+  color: var(--muted);
+  font-weight: 600;
+}
+.img-req-mini {
+  font-size: 8px;
+  font-weight: 800;
+  color: var(--maroon);
+  text-align: center;
+  line-height: 1.1;
+  padding: 4px;
+}
+
+/* Admin Media Library & Cropper */
+.media-dropzone {
+  border: 2px dashed #c8b29b;
+  background: #faf7f2;
+  border-radius: 6px;
+  padding: 24px;
+  text-align: center;
+  cursor: pointer;
+  transition: 0.2s;
+}
+.media-dropzone.dragover {
+  border-color: var(--maroon);
+  background: #f3e8da;
+}
+.media-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 14px;
+  margin-top: 14px;
+}
+.media-card {
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  overflow: hidden;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  font-size: 11px;
+}
+.media-thumb {
+  height: 145px;
+  background: #f5efe6;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+.media-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.media-body { padding: 10px; display: grid; gap: 6px; }
+.crop-canvas-wrap {
+  max-width: 100%;
+  overflow: auto;
+  border: 1px solid var(--line);
+  background: #1b1113;
+  display: grid;
+  place-items: center;
+  padding: 10px;
+  margin: 10px 0;
+}

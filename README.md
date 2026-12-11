@@ -88,3 +88,12 @@ A Node.js + Express + vanilla HTML/CSS/JavaScript e-commerce application for **D
 - **Resetting local demo data:** Stop the server, delete `data/store.json` (and `data/uploads/` if needed), and restart `npm start`.
 - **Admin password changed in `.env` after first start:** `.env` only seeds the admin user if the database does not already contain that email. Use **Profile & password** in Account or reset `data/store.json` for local dev.
 - **Health check:** Visit `http://localhost:3000/api/health` and confirm `"status":"ok"`.
+
+## 7. Project Documentation & CSV Templates
+
+- [API_DOCUMENTATION.md](API_DOCUMENTATION.md) — Complete REST endpoint reference.
+- [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) — Module status, testing summary, and production migration notes.
+- [MARKET_AND_UX_RESEARCH.md](MARKET_AND_UX_RESEARCH.md) — Indian dry-fruit e-commerce UX & reference pricing research.
+- [prisma/schema.prisma](prisma/schema.prisma) & [prisma/migrations/0001_init/migration.sql](prisma/migrations/0001_init/migration.sql) — 26-table PostgreSQL production schema.
+- `templates/` — Import templates for products (`products-import-template.csv`), Media Library SKU-to-image mapping (`media-sku-mapping-template.csv`), and market prices (`market-prices-import-template.csv`).
+
