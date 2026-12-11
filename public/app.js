@@ -439,23 +439,6 @@ async function loadConfig() {
 function setCategory(id) {
   state.activeCategory = id;
   state.page = 1;
-  if (config.banners?.homepage?.url && $('#heroMediaFrame')) {
-    $('#heroMediaFrame').innerHTML = `<img class="hero-banner-img" src="${esc(config.banners.homepage.url)}" alt="${esc(config.banners.homepage.altText || 'Dakshayini Dry Fruits')}">`;
-  }
-  if (config.banners?.promotional?.url && $('#promoBannerSlot')) {
-    $('#promoBannerSlot').innerHTML = `<img src="${esc(config.banners.promotional.url)}" alt="${esc(config.banners.promotional.altText || 'Store promotion')}">`;
-    $('#promoBannerSlot').classList.remove('hidden');
-  } else if ($('#promoBannerSlot')) {
-    $('#promoBannerSlot').classList.add('hidden');
-  }
-  if (config.banners?.giftBox?.url && $('#giftMediaFrame')) {
-    $('#giftMediaFrame').innerHTML = `<img src="${esc(config.banners.giftBox.url)}" alt="${esc(config.banners.giftBox.altText || 'Dakshayini Gift Boxes')}">`;
-  }
-  if (config.banners?.brandStory?.url && $('#storyMediaFrame')) {
-    $('#storyMediaFrame').innerHTML = `<img src="${esc(config.banners.brandStory.url)}" alt="${esc(config.banners.brandStory.altText || 'Dakshayini Brand Story')}">`;
-    $('#storyMediaFrame').classList.remove('hidden');
-  }
-
   renderCategories();
   loadProducts();
   $('#products').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1293,24 +1276,7 @@ $('#filterRow').addEventListener('click', e => {
   if (button) {
     state.activeCategory = button.dataset.category;
     state.page = 1;
-    if (config.banners?.homepage?.url && $('#heroMediaFrame')) {
-    $('#heroMediaFrame').innerHTML = `<img class="hero-banner-img" src="${esc(config.banners.homepage.url)}" alt="${esc(config.banners.homepage.altText || 'Dakshayini Dry Fruits')}">`;
-  }
-  if (config.banners?.promotional?.url && $('#promoBannerSlot')) {
-    $('#promoBannerSlot').innerHTML = `<img src="${esc(config.banners.promotional.url)}" alt="${esc(config.banners.promotional.altText || 'Store promotion')}">`;
-    $('#promoBannerSlot').classList.remove('hidden');
-  } else if ($('#promoBannerSlot')) {
-    $('#promoBannerSlot').classList.add('hidden');
-  }
-  if (config.banners?.giftBox?.url && $('#giftMediaFrame')) {
-    $('#giftMediaFrame').innerHTML = `<img src="${esc(config.banners.giftBox.url)}" alt="${esc(config.banners.giftBox.altText || 'Dakshayini Gift Boxes')}">`;
-  }
-  if (config.banners?.brandStory?.url && $('#storyMediaFrame')) {
-    $('#storyMediaFrame').innerHTML = `<img src="${esc(config.banners.brandStory.url)}" alt="${esc(config.banners.brandStory.altText || 'Dakshayini Brand Story')}">`;
-    $('#storyMediaFrame').classList.remove('hidden');
-  }
-
-  renderCategories();
+    renderCategories();
     loadProducts();
   }
 });
@@ -1342,23 +1308,6 @@ $('#activeFilterBanner').addEventListener('click', e => {
   $('#searchClear').classList.add('hidden');
   $('#sortSelect').value = '';
   $$('#quickFilters .filter-pill').forEach(p => p.classList.remove('active'));
-  if (config.banners?.homepage?.url && $('#heroMediaFrame')) {
-    $('#heroMediaFrame').innerHTML = `<img class="hero-banner-img" src="${esc(config.banners.homepage.url)}" alt="${esc(config.banners.homepage.altText || 'Dakshayini Dry Fruits')}">`;
-  }
-  if (config.banners?.promotional?.url && $('#promoBannerSlot')) {
-    $('#promoBannerSlot').innerHTML = `<img src="${esc(config.banners.promotional.url)}" alt="${esc(config.banners.promotional.altText || 'Store promotion')}">`;
-    $('#promoBannerSlot').classList.remove('hidden');
-  } else if ($('#promoBannerSlot')) {
-    $('#promoBannerSlot').classList.add('hidden');
-  }
-  if (config.banners?.giftBox?.url && $('#giftMediaFrame')) {
-    $('#giftMediaFrame').innerHTML = `<img src="${esc(config.banners.giftBox.url)}" alt="${esc(config.banners.giftBox.altText || 'Dakshayini Gift Boxes')}">`;
-  }
-  if (config.banners?.brandStory?.url && $('#storyMediaFrame')) {
-    $('#storyMediaFrame').innerHTML = `<img src="${esc(config.banners.brandStory.url)}" alt="${esc(config.banners.brandStory.altText || 'Dakshayini Brand Story')}">`;
-    $('#storyMediaFrame').classList.remove('hidden');
-  }
-
   renderCategories();
   loadProducts();
 });

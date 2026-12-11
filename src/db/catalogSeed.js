@@ -66,7 +66,19 @@ function makeItem(spec) {
       ]
     : variants;
 
-  const primary = categoryId === 'gift-boxes' ? finalVariants[0] : finalVariants[2]; // 250g default display
+  const primary = finalVariants[0]; // Match card display price/weight to starting 100 g or standard gift pack
+  const defaultImg = getDefaultCatalogImage(sku, categoryId);
+  const images = defaultImg ? [defaultImg] : [];
+  const media = defaultImg
+    ? [{
+        id: `seed-media-${sku.toLowerCase()}`,
+        url: defaultImg,
+        role: categoryId === 'gift-boxes' ? 'GIFT BOX IMAGE' : 'PRIMARY PRODUCT IMAGE',
+        altText: `${name}${grade ? ` (${grade})` : ''} studio photograph`,
+        sourceType: 'Original Dakshayini Photo',
+        rightsInfo: 'Dakshayini Dry Fruits Original Studio Catalogue Asset'
+      }]
+    : [];
 
   return {
     sku,
@@ -90,9 +102,9 @@ function makeItem(spec) {
     stock: finalVariants.reduce((s, v) => s + v.stock, 0),
     lowStockThreshold: 5,
     emoji: '',
-    images: [],
-    media: [],
-    imageStatus: 'IMAGE_REQUIRED',
+    images,
+    media,
+    imageStatus: images.length ? 'READY' : 'IMAGE_REQUIRED',
     featured: Boolean(flags.featured),
     newArrival: Boolean(flags.newArrival),
     bestSeller: Boolean(flags.bestSeller),
@@ -292,8 +304,98 @@ function buildInitialMarketPrices(products, uid, now) {
   return entries;
 }
 
+const SKU_IMAGE_MAP = {
+  'DKY-ALM-CAL': '/catalog/almonds-california.jpg',
+  'DKY-ALM-MAM': '/catalog/almonds-mamra.jpg',
+  'DKY-ALM-GUR': '/catalog/almonds-kashmiri.jpg',
+  'DKY-ALM-KAS': '/catalog/almonds-mamra.jpg',
+  'DKY-CAS-PRM': '/catalog/cashews-w180.jpg',
+  'DKY-CAS-180': '/catalog/cashews-w180.jpg',
+  'DKY-CAS-210': '/catalog/cashews-brass.jpg',
+  'DKY-CAS-240': '/catalog/cashews-w180.jpg',
+  'DKY-CAS-320': '/catalog/cashews-brass.jpg',
+  'DKY-CAS-RST': '/catalog/cashews-roasted.jpg',
+  'DKY-CAS-SLT': '/catalog/cashews-roasted.jpg',
+  'DKY-PIS-PRM': '/catalog/pistachios-iranian.jpg',
+  'DKY-PIS-IRN': '/catalog/pistachios-iranian.jpg',
+  'DKY-PIS-AMR': '/catalog/pistachios-kernels.jpg',
+  'DKY-WAL-KRN': '/catalog/walnuts-kashmiri.jpg',
+  'DKY-WAL-CHL': '/catalog/walnuts-kashmiri.jpg',
+  'DKY-WAL-KAS': '/catalog/walnuts-kashmiri.jpg',
+  'DKY-NUT-BRZ': '/catalog/nuts-assorted.jpg',
+  'DKY-NUT-HZL': '/catalog/nuts-assorted.jpg',
+  'DKY-NUT-MAC': '/catalog/nuts-assorted.jpg',
+  'DKY-NUT-PIN': '/catalog/nuts-assorted.jpg',
+  'DKY-NUT-PEC': '/catalog/nuts-assorted.jpg',
+  'DKY-FIG-ANJ': '/catalog/figs-anjeer.jpg',
+  'DKY-FRT-APR': '/catalog/figs-anjeer.jpg',
+  'DKY-FRT-PRU': '/catalog/figs-anjeer.jpg',
+  'DKY-RSN-GLD': '/catalog/raisins-golden.jpg',
+  'DKY-RSN-GRN': '/catalog/raisins-golden.jpg',
+  'DKY-RSN-BLK': '/catalog/raisins-golden.jpg',
+  'DKY-RSN-MNK': '/catalog/raisins-golden.jpg',
+  'DKY-DAT-DRY': '/catalog/dates-assorted.jpg',
+  'DKY-DAT-AJW': '/catalog/dates-ajwa.jpg',
+  'DKY-DAT-MED': '/catalog/dates-medjool.jpg',
+  'DKY-DAT-KIM': '/catalog/dates-mabroom.jpg',
+  'DKY-DAT-MAB': '/catalog/dates-medjool.jpg',
+  'DKY-DAT-SAF': '/catalog/dates-ajwa.jpg',
+  'DKY-DAT-SUK': '/catalog/dates-medjool.jpg',
+  'DKY-DAT-KAL': '/catalog/dates-mabroom.jpg',
+  'DKY-DAT-ZAH': '/catalog/dates-assorted.jpg',
+  'DKY-DAT-SDL': '/catalog/dates-mabroom.jpg',
+  'DKY-DAT-OMN': '/catalog/dates-ajwa.jpg',
+  'DKY-DAT-ORG': '/catalog/dates-assorted.jpg',
+  'DKY-BER-CRN': '/catalog/cranberries.jpg',
+  'DKY-BER-BLU': '/catalog/cat-berries.jpg',
+  'DKY-BER-BLK': '/catalog/cat-berries.jpg',
+  'DKY-BER-GOJ': '/catalog/cranberries.jpg',
+  'DKY-BER-MUL': '/catalog/raisins-golden.jpg',
+  'DKY-BER-STR': '/catalog/cranberries.jpg',
+  'DKY-BER-MIX': '/catalog/cat-berries.jpg',
+  'DKY-BER-CUR': '/catalog/cat-berries.jpg',
+  'DKY-SED-PMP': '/catalog/seeds-pumpkin.jpg',
+  'DKY-SED-SUN': '/catalog/seeds-sunflower.jpg',
+  'DKY-SED-CHI': '/catalog/seeds-chia.jpg',
+  'DKY-SED-FLX': '/catalog/seeds-sunflower.jpg',
+  'DKY-SED-WTM': '/catalog/seeds-sunflower.jpg',
+  'DKY-SED-MSM': '/catalog/seeds-sunflower.jpg',
+  'DKY-SED-SES': '/catalog/seeds-chia.jpg',
+  'DKY-SED-BSL': '/catalog/seeds-chia.jpg',
+  'DKY-SED-POP': '/catalog/seeds-sunflower.jpg',
+  'DKY-SED-MIX': '/catalog/cat-seeds.jpg',
+  'DKY-SED-BRK': '/catalog/exclusives-mix.jpg',
+  'DKY-SED-TRL': '/catalog/nuts-assorted.jpg',
+  'DKY-SED-MKH': '/catalog/makhana.jpg',
+  'DKY-SED-RMK': '/catalog/makhana.jpg',
+  'DKY-EXC-ALM': '/catalog/almonds-mamra.jpg',
+  'DKY-EXC-RYL': '/catalog/exclusives-mix.jpg',
+  'DKY-EXC-ENG': '/catalog/nuts-assorted.jpg',
+  'DKY-EXC-PRO': '/catalog/cat-seeds.jpg',
+  'DKY-EXC-BRK': '/catalog/exclusives-mix.jpg',
+  'DKY-EXC-TRL': '/catalog/cranberries.jpg',
+  'DKY-EXC-RST': '/catalog/cashews-roasted.jpg',
+  'DKY-EXC-COL': '/catalog/exclusives-mix.jpg',
+  'DKY-EXC-ORG': '/catalog/nuts-assorted.jpg',
+  'DKY-GFT-PRM': '/catalog/gift-box-6comp.jpg',
+  'DKY-GFT-WED': '/catalog/gift-box-royal.jpg',
+  'DKY-GFT-CRP': '/catalog/gift-box-6comp.jpg',
+  'DKY-GFT-FST': '/catalog/gift-box-royal.jpg',
+  'DKY-GFT-DIW': '/catalog/gift-box-6comp.jpg',
+  'DKY-GFT-CEL': '/catalog/gift-box-royal.jpg',
+  'DKY-GFT-CUS': '/catalog/gift-box-6comp.jpg',
+  'DKY-GFT-5JR': '/catalog/gift-box-royal.jpg'
+};
+
+function getDefaultCatalogImage(sku, categoryId = '') {
+  if (sku && SKU_IMAGE_MAP[sku]) return SKU_IMAGE_MAP[sku];
+  return '';
+}
+
 module.exports = {
   STANDARD_PACKS,
+  SKU_IMAGE_MAP,
+  getDefaultCatalogImage,
   buildPackVariants,
   buildCatalogSeedProducts,
   DEFAULT_MARKET_SOURCES,

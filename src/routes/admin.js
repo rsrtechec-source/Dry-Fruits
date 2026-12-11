@@ -68,7 +68,7 @@ function normaliseProductPayload(body, existing = null) {
   if (body.images !== undefined) {
     images = (Array.isArray(body.images) ? body.images : [])
       .map(u => clean(u, 300))
-      .filter(u => u.startsWith('/uploads/') || u.startsWith('https://') || u.startsWith('http://'))
+      .filter(u => u.startsWith('/uploads/') || u.startsWith('/catalog/') || u.startsWith('https://') || u.startsWith('http://'))
       .slice(0, 8);
   }
 

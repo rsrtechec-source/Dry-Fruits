@@ -4,12 +4,12 @@ const crypto = require('crypto');
 const ROOT_DIR = path.resolve(__dirname, '..');
 
 const CATEGORIES = [
-  { id: 'nuts-dry-fruits', name: 'Nuts & Dry Fruits', code: 'N&D', icon: 'N&D', imageUrl: '', altText: '', description: 'Everyday favourites and premium nuts.' },
-  { id: 'dates', name: 'Dates', code: 'DAT', icon: 'DAT', imageUrl: '', altText: '', description: 'Naturally sweet dates for every day.' },
-  { id: 'exclusives', name: 'Dakshayini Exclusives', code: 'EXC', icon: 'EXC', imageUrl: '', altText: '', description: 'Curated mixes and signature selections.' },
-  { id: 'berries', name: 'Berries', code: 'BER', icon: 'BER', imageUrl: '', altText: '', description: 'Colourful, delicious dried berries.' },
-  { id: 'seeds-more', name: 'Seeds & More', code: 'SED', icon: 'SED', imageUrl: '', altText: '', description: 'Seeds, breakfast mixes and more.' },
-  { id: 'gift-boxes', name: 'Gift Boxes', code: 'GFT', icon: 'GFT', imageUrl: '', altText: '', description: 'Thoughtful hampers for special moments.' }
+  { id: 'nuts-dry-fruits', name: 'Nuts & Dry Fruits', code: 'N&D', icon: 'N&D', imageUrl: '/catalog/cat-nuts.jpg', altText: 'Assorted California almonds, whole cashews, pistachios and walnut kernels in ceramic bowl', description: 'Everyday favourites and premium nuts.' },
+  { id: 'dates', name: 'Dates', code: 'DAT', icon: 'DAT', imageUrl: '/catalog/cat-dates.jpg', altText: 'Medinah Ajwa and Royal Medjool dates in brass-rimmed ceramic dish', description: 'Naturally sweet dates for every day.' },
+  { id: 'exclusives', name: 'Dakshayini Exclusives', code: 'EXC', icon: 'EXC', imageUrl: '/catalog/cat-exclusives.jpg', altText: 'Dakshayini signature curated nuts, dates, figs and berries platter', description: 'Curated mixes and signature selections.' },
+  { id: 'berries', name: 'Berries', code: 'BER', icon: 'BER', imageUrl: '/catalog/cat-berries.jpg', altText: 'Whole dried ruby cranberries in handcrafted brass bowl', description: 'Colourful, delicious dried berries.' },
+  { id: 'seeds-more', name: 'Seeds & More', code: 'SED', icon: 'SED', imageUrl: '/catalog/cat-seeds.jpg', altText: 'Pumpkin seeds, sunflower seeds, chia seeds and phool makhana bowls', description: 'Seeds, breakfast mixes and more.' },
+  { id: 'gift-boxes', name: 'Gift Boxes', code: 'GFT', icon: 'GFT', imageUrl: '/catalog/cat-gifts.jpg', altText: 'Dakshayini maroon and gold 6-compartment dry fruit gift box', description: 'Thoughtful hampers for special moments.' }
 ];
 
 const IMAGE_ROLES = [
@@ -65,6 +65,7 @@ const isValidIndianPhone = phone => /^[6-9]\d{9}$/.test(normaliseIndianPhone(pho
 const safeUser = user => ({
   id: user.id,
   name: user.name,
+  username: user.username || '',
   email: user.email,
   phone: user.phone || '',
   role: user.role,

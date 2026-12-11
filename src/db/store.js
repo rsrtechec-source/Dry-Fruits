@@ -13,9 +13,31 @@ const {
 } = require('../config');
 const {
   buildCatalogSeedProducts,
+  getDefaultCatalogImage,
   DEFAULT_MARKET_SOURCES,
   buildInitialMarketPrices
 } = require('./catalogSeed');
+
+function defaultBanners() {
+  return {
+    homepage: {
+      url: '/catalog/hero-banner.jpg',
+      altText: 'Dakshayini Dry Fruits festive assortment in brass and walnut bowls on marble',
+      role: 'HOMEPAGE BANNER'
+    },
+    promotional: null,
+    brandStory: {
+      url: '/catalog/cat-exclusives.jpg',
+      altText: 'Dakshayini Dry Fruits curated almonds, cashews, pistachios, dates, figs and berries',
+      role: 'BRAND STORY IMAGE'
+    },
+    giftBox: {
+      url: '/catalog/gift-box-6comp.jpg',
+      altText: 'Dakshayini Royal Maroon and Gold 6-Compartment Dry Fruit Gift Box',
+      role: 'GIFT BOX IMAGE'
+    }
+  };
+}
 
 function defaultSettingsFromEnv() {
   return {
@@ -118,7 +140,7 @@ function normaliseExistingProduct(p) {
     compareAtPrice: first.compareAtPrice,
     costPrice: asNumber(p.costPrice, first.costPrice || 0),
     taxRate: Math.max(0, Math.min(28, asNumber(p.taxRate, 0))),
-    weight: clean(p.weight || first.label, 60),
+    weight: first.label,
     stock: totalStock,
     lowStockThreshold: Math.max(0, Math.floor(asNumber(p.lowStockThreshold, 5))),
     emoji: '',
@@ -182,10 +204,10 @@ class StoreManager {
     } else {
       const products = buildCatalogSeedProducts(uid, now).map(p => normaliseExistingProduct(p));
       this.store = {
-        schemaVersion: 4,
+        schemaVersion: 5,
         categories: CATEGORIES.map(c => ({ ...c, active: true })),
         mediaLibrary: [],
-        banners: { homepage: null, promotional: null, brandStory: null, giftBox: null },
+        banners: defaultBanners(),
         users: [],
         products,
         orders: [],
@@ -211,17 +233,32 @@ class StoreManager {
       migrated = true;
     }
 
-    if (!this.store.schemaVersion || this.store.schemaVersion < 4) {
+    if (!this.store.schemaVersion || this.store.schemaVersion < 5) {
       migrated = true;
-      this.store.schemaVersion = 4;
+      this.store.schemaVersion = 5;
       if (!Array.isArray(this.store.categories) || !this.store.categories.length) {
         this.store.categories = CATEGORIES.map(c => ({ ...c, active: true }));
+      } else {
+        this.store.categories = this.store.categories.map(cat => {
+          const defCat = CATEGORIES.find(c => c.id === cat.id);
+          return defCat && !cat.imageUrl
+            ? { ...cat, imageUrl: defCat.imageUrl, altText: cat.altText || defCat.altText }
+            : cat;
+        });
       }
       if (!Array.isArray(this.store.mediaLibrary)) {
         this.store.mediaLibrary = [];
       }
+      const defBanners = defaultBanners();
       if (!this.store.banners || typeof this.store.banners !== 'object') {
-        this.store.banners = { homepage: null, promotional: null, brandStory: null, giftBox: null };
+        this.store.banners = defBanners;
+      } else {
+        this.store.banners = {
+          homepage: this.store.banners.homepage || defBanners.homepage,
+          promotional: this.store.banners.promotional || null,
+          brandStory: this.store.banners.brandStory || defBanners.brandStory,
+          giftBox: this.store.banners.giftBox || defBanners.giftBox
+        };
       }
       this.store.products = (this.store.products || []).map(p => normaliseExistingProduct(p));
       const existingNames = new Set(this.store.products.map(p => p.name.toLowerCase()));
@@ -231,6 +268,29 @@ class StoreManager {
           this.store.products.push(normaliseExistingProduct(item));
         }
       }
+      this.store.products = this.store.products.map(p => {
+        if ((!Array.isArray(p.images) || !p.images.length) && p.isSampleData) {
+          const fallbackImg = getDefaultCatalogImage(p.sku, p.categoryId);
+          if (fallbackImg) {
+            return normaliseExistingProduct({
+              ...p,
+              images: [fallbackImg],
+              media: [
+                {
+                  id: `seed-media-${String(p.sku || p.id).toLowerCase()}`,
+                  url: fallbackImg,
+                  role: p.categoryId === 'gift-boxes' ? 'GIFT BOX IMAGE' : 'PRIMARY PRODUCT IMAGE',
+                  altText: `${p.name} studio photograph`,
+                  sourceType: 'Original Dakshayini Photo',
+                  rightsInfo: 'Dakshayini Dry Fruits Original Studio Catalogue Asset'
+                }
+              ],
+              imageStatus: 'READY'
+            });
+          }
+        }
+        return p;
+      });
 
       this.store.users = (this.store.users || []).map(u => ({
         ...u,
@@ -290,6 +350,16 @@ class StoreManager {
     }
 
     const adminEmail = emailNorm(process.env.ADMIN_EMAIL || 'admin@dakshayini.local');
+    const adminUsername = clean(process.env.ADMIN_USERNAME || 'dakshayini_admin', 60).toLowerCase();
+    // Deactivate old starter admin if admin email has been rotated in .env
+    if (adminEmail !== 'admin@dakshayini.local') {
+      const legacy = this.store.users.find(u => u.email === 'admin@dakshayini.local');
+      if (legacy && legacy.active !== false) {
+        legacy.active = false;
+        legacy.tokenVersion = (legacy.tokenVersion || 1) + 1;
+        migrated = true;
+      }
+    }
     const existingAdmin = this.store.users.find(u => u.email === adminEmail);
     if (!existingAdmin) {
       const password = process.env.ADMIN_PASSWORD || 'ChangeThisAdminPassword123!';
@@ -299,6 +369,7 @@ class StoreManager {
       this.store.users.push({
         id: uid(),
         name: clean(process.env.ADMIN_NAME || 'Store Administrator', 80),
+        username: adminUsername,
         email: adminEmail,
         phone: '',
         passwordHash: await bcrypt.hash(password, 12),
@@ -312,7 +383,10 @@ class StoreManager {
         updatedAt: now()
       });
       migrated = true;
-      if (!options.silent) console.log(`Seeded admin account: ${adminEmail}`);
+      if (!options.silent) console.log(`Seeded admin account: ${adminEmail} (${adminUsername})`);
+    } else if (!existingAdmin.username && adminUsername) {
+      existingAdmin.username = adminUsername;
+      migrated = true;
     }
 
     if (migrated) {

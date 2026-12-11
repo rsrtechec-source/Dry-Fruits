@@ -290,7 +290,7 @@
     const v = state.cartValidation && !state.cartValidation.error ? state.cartValidation : null;
 
     const body = !state.cart.length
-      ? '<div class="page-card" style="text-align:center;padding:48px"><h3>Your shopping cart is empty</h3><p>Explore our 75+ dry fruits, dates, berries, seeds and gift boxes.</p><a class="btn btn-maroon" href="#/shop">Shop all products →</a></div>'
+      ? '<div class="page-card" style="text-align:center;padding:48px"><h3>Your shopping cart is empty</h3><p>Explore our 80 curated dry fruits, dates, berries, seeds and gift boxes.</p><a class="btn btn-maroon" href="#/shop">Shop all products →</a></div>'
       : `<div class="page-grid-2">
           <div class="page-card">
             <h3>Cart items (${state.cart.length})</h3>

@@ -74,18 +74,20 @@ function createAuthRouter() {
   }));
 
   router.post('/login', authLimiter, asyncRoute(async (req, res) => {
-    const email = emailNorm(req.body.email);
+    const identifier = emailNorm(req.body.email || req.body.username);
     const password = String(req.body.password || '');
 
-    checkLoginThrottle(email);
+    checkLoginThrottle(identifier);
 
-    const user = storeManager.store.users.find(u => u.email === email);
+    const user = storeManager.store.users.find(
+      u => u.email === identifier || (u.username && u.username.toLowerCase() === identifier)
+    );
     if (!user || user.active === false || !(await bcrypt.compare(password, user.passwordHash))) {
-      recordLoginFailure(email);
-      throw new AppError(401, 'Email or password is incorrect.');
+      recordLoginFailure(identifier);
+      throw new AppError(401, 'Username/email or password is incorrect.');
     }
 
-    clearLoginFailures(email);
+    clearLoginFailures(identifier);
     const token = signToken(user);
     const csrfToken = setAuthCookies(res, token);
     res.json({ token, csrfToken, user: safeUser(user) });

@@ -22,6 +22,7 @@ describe('Dakshayini Dry Fruits E-commerce API & E2E Tests', () => {
     process.env.NODE_ENV = 'test';
     process.env.JWT_SECRET = 'test-secret-with-more-than-32-characters-12345';
     process.env.ADMIN_EMAIL = 'admin@dakshayini.local';
+    process.env.ADMIN_USERNAME = 'dakshayini_admin';
     process.env.ADMIN_PASSWORD = 'TestAdminPassword123!';
     process.env.DB_FILE = path.join(tmpDir, 'store.json');
     process.env.UPLOADS_DIR = path.join(tmpDir, 'uploads');
@@ -159,7 +160,7 @@ describe('Dakshayini Dry Fruits E-commerce API & E2E Tests', () => {
     const custAdmin = await req('/api/admin/overview', { token: customerToken });
     assert.equal(custAdmin.status, 403);
 
-    // Admin login
+    // Admin login by email AND by username
     const adminLogin = await req('/api/auth/login', {
       method: 'POST',
       body: { email: 'admin@dakshayini.local', password: 'TestAdminPassword123!' }
@@ -167,6 +168,14 @@ describe('Dakshayini Dry Fruits E-commerce API & E2E Tests', () => {
     assert.equal(adminLogin.status, 200);
     adminToken = adminLogin.data.token;
     assert.equal(adminLogin.data.user.role, 'admin');
+    assert.equal(adminLogin.data.user.username, 'dakshayini_admin');
+
+    const adminUserLogin = await req('/api/auth/login', {
+      method: 'POST',
+      body: { email: 'dakshayini_admin', password: 'TestAdminPassword123!' }
+    });
+    assert.equal(adminUserLogin.status, 200);
+    assert.equal(adminUserLogin.data.user.email, 'admin@dakshayini.local');
 
     // Admin creates a staff member
     const createStaff = await req('/api/admin/staff', {
@@ -642,12 +651,35 @@ describe('Dakshayini Dry Fruits E-commerce API & E2E Tests', () => {
     assert.equal(overview.data.categorySales.length, 6);
   });
 
-  it('enforces IMAGE_REQUIRED status, Media Library upload/roles/CSV SKU assignment, and Category Management', async () => {
+  it('enforces studio catalog images, IMAGE_REQUIRED fallback, Media Library CSV SKU assignment, and Category Management', async () => {
+    const initialCfg = await req('/api/config');
+    assert.equal(initialCfg.data.categories.length, 6);
+    assert.ok(initialCfg.data.categories.every(c => c.imageUrl && c.imageUrl.startsWith('/catalog/')));
+    assert.ok(initialCfg.data.banners.homepage.url.startsWith('/catalog/'));
+
     const allProds = await req('/api/products');
     assert.ok(allProds.data.length >= 80, `Expected >= 80 products, got ${allProds.data.length}`);
     const almond = allProds.data.find(p => p.sku === 'DKY-ALM-CAL');
-    assert.equal(almond.imageStatus, 'IMAGE_REQUIRED');
+    assert.equal(almond.imageStatus, 'READY');
+    assert.ok(almond.images[0].startsWith('/catalog/'));
     assert.equal(almond.emoji, '');
+    assert.equal(almond.price, almond.variants[0].price);
+    assert.equal(almond.weight, almond.variants[0].label);
+
+    // Newly created product without image enforces IMAGE_REQUIRED
+    const newNoImg = await req('/api/admin/products', {
+      method: 'POST',
+      token: adminToken,
+      body: {
+        name: 'Sample Unphotographed Pecan',
+        sku: 'DKY-TST-NOIMG',
+        categoryId: 'nuts-dry-fruits',
+        price: 300,
+        stock: 5
+      }
+    });
+    assert.equal(newNoImg.status, 201);
+    assert.equal(newNoImg.data.imageStatus, 'IMAGE_REQUIRED');
 
     // Upload authorised PNG image into Media Library (initially unassigned)
     const pngBytes = Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c489', 'hex');
@@ -658,7 +690,7 @@ describe('Dakshayini Dry Fruits E-commerce API & E2E Tests', () => {
       token: adminToken,
       body: {
         files: [
-          { originalName: 'almonds-main.png', dataUrl, role: 'PRIMARY PRODUCT IMAGE', sourceType: 'Original Dakshayini Photo', altText: 'Almonds' },
+          { originalName: 'pecan-main.png', dataUrl, role: 'PRIMARY PRODUCT IMAGE', sourceType: 'Original Dakshayini Photo', altText: 'Pecans' },
           { originalName: 'home-banner.png', dataUrl, role: 'HOMEPAGE BANNER', sourceType: 'Original Dakshayini Photo', altText: 'Banner' }
         ]
       }
@@ -672,15 +704,15 @@ describe('Dakshayini Dry Fruits E-commerce API & E2E Tests', () => {
       method: 'POST',
       token: adminToken,
       body: {
-        csvText: 'filename,sku,role,altText,sourceType,rightsInfo\nalmonds-main.png,DKY-ALM-CAL,PRIMARY PRODUCT IMAGE,California Almonds Pack,Original Dakshayini Photo,Studio shot'
+        csvText: 'filename,sku,role,altText,sourceType,rightsInfo\npecan-main.png,DKY-TST-NOIMG,PRIMARY PRODUCT IMAGE,Sample Pecan Pack,Original Dakshayini Photo,Studio shot'
       }
     });
     assert.equal(csvMap.status, 200);
     assert.equal(csvMap.data.updatedCount, 1);
 
-    const almondAfter = await req(`/api/products/${almond.id}`);
-    assert.equal(almondAfter.data.imageStatus, 'READY');
-    assert.equal(almondAfter.data.images.length, 1);
+    const noImgAfter = await req(`/api/products/${newNoImg.data.id}`);
+    assert.equal(noImgAfter.data.imageStatus, 'READY');
+    assert.equal(noImgAfter.data.images.length, 1);
 
     // Public config reflects HOMEPAGE BANNER
     const cfg = await req('/api/config');
@@ -689,8 +721,8 @@ describe('Dakshayini Dry Fruits E-commerce API & E2E Tests', () => {
     // Delete media reverts product back to IMAGE_REQUIRED
     const delMedia = await req(`/api/admin/media/${mediaId}`, { method: 'DELETE', token: adminToken });
     assert.equal(delMedia.status, 200);
-    const almondReverted = await req(`/api/products/${almond.id}`);
-    assert.equal(almondReverted.data.imageStatus, 'IMAGE_REQUIRED');
+    const noImgReverted = await req(`/api/products/${newNoImg.data.id}`);
+    assert.equal(noImgReverted.data.imageStatus, 'IMAGE_REQUIRED');
 
     // Category CRUD & non-empty protection
     const catCreate = await req('/api/admin/categories', {
