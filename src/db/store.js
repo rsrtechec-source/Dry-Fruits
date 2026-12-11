@@ -1,0 +1,370 @@
+const path = require('path');
+const fs = require('fs');
+const fsp = require('fs/promises');
+const bcrypt = require('bcryptjs');
+const {
+  uid,
+  now,
+  clean,
+  emailNorm,
+  asNumber,
+  getConfig
+} = require('../config');
+const {
+  buildCatalogSeedProducts,
+  DEFAULT_MARKET_SOURCES,
+  buildInitialMarketPrices
+} = require('./catalogSeed');
+
+function defaultSettingsFromEnv() {
+  return {
+    storeName: process.env.STORE_NAME || 'Dakshayini Dry Fruits',
+    phone: process.env.STORE_PHONE || '+91-0000000000',
+    email: process.env.STORE_EMAIL || 'hello@example.com',
+    address: process.env.STORE_ADDRESS || 'Add the verified shop address here',
+    whatsappNumber: process.env.WHATSAPP_NUMBER || '',
+    upiId: process.env.UPI_ID || '',
+    freeShippingThreshold: asNumber(process.env.FREE_SHIPPING_THRESHOLD, 999),
+    shippingFee: asNumber(process.env.SHIPPING_FEE, 60),
+    currency: 'INR',
+    gstNumber: process.env.GST_NUMBER || '',
+    sellerLegalName: process.env.SELLER_LEGAL_NAME || '',
+    taxEnabled: false,
+    defaultTaxRate: 5,
+    serviceablePincodes: [],
+    dispatchRuleText: 'Dispatch timeline to be confirmed by store owner.',
+    estimatedDeliveryText: 'Estimated delivery details will be shown once configured.',
+    codEnabled: true,
+    codMaxAmount: 10000,
+    manualUpiEnabled: Boolean(process.env.UPI_ID),
+    businessHours: 'Business hours to be configured by owner',
+    heroEyebrow: 'CAREFULLY SELECTED • THOUGHTFULLY PACKED',
+    heroTitle: 'Goodness that brings us together.',
+    heroSubtitle: 'Discover delicious dry fruits, nourishing seeds and beautiful gift hampers, selected for the moments that matter.',
+    storyText: 'We believe the best moments are often shared over something delicious. Dakshayini Dry Fruits brings together a considered selection of nuts, dates, berries, seeds and gifting favourites for your home, your guests and the people you love.',
+    storyVerified: false,
+    locations: [],
+    faqs: [
+      { id: 'faq-1', question: 'How are orders packed and dispatched?', answer: 'Owner to configure verified packaging and dispatch timeline in Store Settings.' },
+      { id: 'faq-2', question: 'Do you accept bulk or corporate gifting enquiries?', answer: 'Yes. Register as a wholesale buyer or submit a bulk quotation request in our Bulk & Wholesale Portal.' },
+      { id: 'faq-3', question: 'How do pack sizes and per-kg prices work?', answer: 'Every retail dry-fruit item supports 100g, 200g, 250g, 500g, 1kg, 2kg and 5kg packs calculated from the approved price per kilogram.' }
+    ],
+    policies: {
+      shipping: 'Shipping rates, dispatch schedule and PIN-code coverage are configured by the store owner. Update this notice before launch.',
+      returns: 'Add Dakshayini’s approved return window, eligible product conditions, damaged-item process, refund method and support contact here.',
+      cancellation: 'Orders in Placed or Confirmed status may be cancelled before dispatch. Add approved cancellation terms before launch.',
+      privacy: 'Publish a reviewed privacy notice covering customer account details, delivery addresses, order records, session cookies, retention and deletion requests.',
+      terms: 'Add approved terms covering product descriptions, pricing, order acceptance, stock availability, delivery, cancellations and payment before accepting live orders.'
+    },
+    socialLinks: {
+      instagram: '',
+      facebook: ''
+    },
+    verifiedFlags: {
+      contactVerified: false,
+      addressVerified: false,
+      policiesVerified: false,
+      catalogueVerified: false,
+      shippingVerified: false,
+      taxVerified: false
+    }
+  };
+}
+
+function normaliseExistingProduct(p) {
+  const variants = Array.isArray(p.variants) && p.variants.length
+    ? p.variants.map((v, idx) => ({
+        id: v.id || `${p.id}-v${idx + 1}`,
+        label: clean(v.label || p.weight || 'Standard', 60),
+        weightKg: asNumber(v.weightKg, 0.25),
+        sku: clean(v.sku || p.sku || `DKY-${String(p.id).slice(0, 6).toUpperCase()}`, 40),
+        price: asNumber(v.price, p.price),
+        compareAtPrice: asNumber(v.compareAtPrice, p.compareAtPrice || 0),
+        costPrice: asNumber(v.costPrice, 0),
+        stock: Math.max(0, Math.floor(asNumber(v.stock, p.stock))),
+        lowStockThreshold: Math.max(0, Math.floor(asNumber(v.lowStockThreshold, p.lowStockThreshold ?? 5)))
+      }))
+    : [{
+        id: `${p.id}-v1`,
+        label: clean(p.weight || 'Standard', 60),
+        weightKg: asNumber(p.weightKg, 0.25),
+        sku: clean(p.sku || `DKY-${String(p.id).slice(0, 6).toUpperCase()}`, 40),
+        price: asNumber(p.price, 0),
+        compareAtPrice: asNumber(p.compareAtPrice, 0),
+        costPrice: asNumber(p.costPrice, 0),
+        stock: Math.max(0, Math.floor(asNumber(p.stock, 0))),
+        lowStockThreshold: Math.max(0, Math.floor(asNumber(p.lowStockThreshold, 5)))
+      }];
+
+  const totalStock = variants.reduce((sum, v) => sum + v.stock, 0);
+  const first = variants[0];
+  return {
+    id: p.id,
+    sku: clean(p.sku || first.sku, 40),
+    barcode: clean(p.barcode || '', 60),
+    name: clean(p.name, 120),
+    categoryId: clean(p.categoryId, 80),
+    brand: clean(p.brand || 'Dakshayini Dry Fruits', 80),
+    origin: clean(p.origin || 'To be verified by owner', 80),
+    varietyGrade: clean(p.varietyGrade || '', 80),
+    qualityClass: clean(p.qualityClass || '', 80),
+    pricePerKg: asNumber(p.pricePerKg, first.weightKg > 0 ? Math.round(first.price / first.weightKg) : first.price),
+    mrpPerKg: asNumber(p.mrpPerKg, first.weightKg > 0 && first.compareAtPrice ? Math.round(first.compareAtPrice / first.weightKg) : 0),
+    wholesalePricePerKg: asNumber(p.wholesalePricePerKg, 0),
+    costPricePerKg: asNumber(p.costPricePerKg, 0),
+    minOrderQuantityKg: Math.max(1, asNumber(p.minOrderQuantityKg, 5)),
+    price: first.price,
+    compareAtPrice: first.compareAtPrice,
+    costPrice: asNumber(p.costPrice, first.costPrice || 0),
+    taxRate: Math.max(0, Math.min(28, asNumber(p.taxRate, 0))),
+    weight: clean(p.weight || first.label, 60),
+    stock: totalStock,
+    lowStockThreshold: Math.max(0, Math.floor(asNumber(p.lowStockThreshold, 5))),
+    emoji: clean(p.emoji || '🥜', 8),
+    images: Array.isArray(p.images) ? p.images.filter(Boolean).slice(0, 8) : [],
+    featured: Boolean(p.featured),
+    newArrival: Boolean(p.newArrival),
+    bestSeller: Boolean(p.bestSeller),
+    tags: Array.isArray(p.tags) ? p.tags.map(t => clean(t, 40)).filter(Boolean) : [],
+    highlights: Array.isArray(p.highlights) ? p.highlights.map(h => clean(h, 200)).filter(Boolean) : [],
+    description: clean(p.description || '', 800),
+    ingredients: clean(p.ingredients || '', 400),
+    storageInstructions: clean(p.storageInstructions || '', 300),
+    allergenInfo: clean(p.allergenInfo || '', 300),
+    bestBefore: clean(p.bestBefore || '', 160),
+    nutritionalInfo: clean(p.nutritionalInfo || '', 300),
+    seoTitle: clean(p.seoTitle || '', 120),
+    seoDescription: clean(p.seoDescription || '', 260),
+    variants,
+    status: p.status || (p.active === false ? 'archived' : 'active'),
+    active: p.active !== false && p.status !== 'archived',
+    isSampleData: Boolean(p.isSampleData),
+    createdAt: p.createdAt || now(),
+    updatedAt: p.updatedAt || now()
+  };
+}
+
+class StoreManager {
+  constructor() {
+    this.store = null;
+    this.dbFile = null;
+    this.writeQueue = Promise.resolve();
+  }
+
+  async save() {
+    const target = this.dbFile;
+    const snapshot = JSON.stringify(this.store, null, 2);
+    this.writeQueue = this.writeQueue.then(async () => {
+      await fsp.mkdir(path.dirname(target), { recursive: true });
+      const tmp = `${target}.${process.pid}.${Date.now()}.tmp`;
+      await fsp.writeFile(tmp, snapshot, 'utf8');
+      await fsp.rename(tmp, target);
+    });
+    return this.writeQueue;
+  }
+
+  async initialise(options = {}) {
+    const cfg = getConfig();
+    this.dbFile = options.dbFile ? path.resolve(options.dbFile) : cfg.dbFile;
+    await fsp.mkdir(path.dirname(this.dbFile), { recursive: true });
+    await fsp.mkdir(cfg.uploadsDir, { recursive: true });
+
+    let migrated = false;
+    if (fs.existsSync(this.dbFile)) {
+      try {
+        this.store = JSON.parse(await fsp.readFile(this.dbFile, 'utf8'));
+      } catch (error) {
+        throw new Error(`Could not read ${this.dbFile}. Back up and repair the JSON database before restarting. ${error.message}`);
+      }
+    } else {
+      const products = buildCatalogSeedProducts(uid, now).map(p => normaliseExistingProduct(p));
+      this.store = {
+        schemaVersion: 3,
+        users: [],
+        products,
+        orders: [],
+        enquiries: [],
+        messages: [],
+        coupons: [],
+        reviews: [],
+        newsletter: [],
+        wishlists: {},
+        carts: {},
+        quotations: [],
+        marketPriceSources: DEFAULT_MARKET_SOURCES,
+        marketPrices: buildInitialMarketPrices(products, uid, now),
+        marketPriceHistory: [],
+        notifications: [],
+        inventoryMovements: [],
+        auditLogs: [],
+        passwordResets: [],
+        idempotencyRecords: [],
+        processedWebhooks: [],
+        settings: defaultSettingsFromEnv()
+      };
+      migrated = true;
+    }
+
+    if (!this.store.schemaVersion || this.store.schemaVersion < 3) {
+      migrated = true;
+      this.store.schemaVersion = 3;
+      this.store.products = (this.store.products || []).map(p => normaliseExistingProduct(p));
+      // If existing DB only had the tiny 14-item starter sample set, top up missing sample SKUs up to the 78-product catalogue
+      const existingNames = new Set(this.store.products.map(p => p.name.toLowerCase()));
+      const seedCatalog = buildCatalogSeedProducts(uid, now);
+      for (const item of seedCatalog) {
+        if (!existingNames.has(item.name.toLowerCase())) {
+          this.store.products.push(normaliseExistingProduct(item));
+        }
+      }
+
+      this.store.users = (this.store.users || []).map(u => ({
+        ...u,
+        active: u.active !== false,
+        addresses: Array.isArray(u.addresses) ? u.addresses : [],
+        businessProfile: u.businessProfile || null,
+        supportNotes: u.supportNotes || ''
+      }));
+      this.store.orders = (this.store.orders || []).map(o => ({
+        ...o,
+        discountTotal: asNumber(o.discountTotal, 0),
+        taxTotal: asNumber(o.taxTotal, 0),
+        couponCode: o.couponCode || '',
+        trackingNumber: o.trackingNumber || '',
+        carrier: o.carrier || '',
+        internalNotes: o.internalNotes || '',
+        paymentDetails: o.paymentDetails || null
+      }));
+      const defaults = defaultSettingsFromEnv();
+      this.store.settings = {
+        ...defaults,
+        ...(this.store.settings || {}),
+        policies: { ...defaults.policies, ...(this.store.settings?.policies || {}) },
+        socialLinks: { ...defaults.socialLinks, ...(this.store.settings?.socialLinks || {}) },
+        verifiedFlags: { ...defaults.verifiedFlags, ...(this.store.settings?.verifiedFlags || {}) }
+      };
+      if (!Array.isArray(this.store.marketPriceSources) || !this.store.marketPriceSources.length) {
+        this.store.marketPriceSources = DEFAULT_MARKET_SOURCES;
+      }
+      if (!Array.isArray(this.store.marketPrices) || !this.store.marketPrices.length) {
+        this.store.marketPrices = buildInitialMarketPrices(this.store.products, uid, now);
+      }
+    }
+
+    for (const key of [
+      'users', 'products', 'orders', 'enquiries', 'messages',
+      'coupons', 'reviews', 'newsletter', 'quotations',
+      'marketPriceSources', 'marketPrices', 'marketPriceHistory',
+      'notifications', 'inventoryMovements', 'auditLogs',
+      'passwordResets', 'idempotencyRecords', 'processedWebhooks'
+    ]) {
+      if (!Array.isArray(this.store[key])) {
+        this.store[key] = [];
+        migrated = true;
+      }
+    }
+    if (!this.store.wishlists || typeof this.store.wishlists !== 'object') {
+      this.store.wishlists = {};
+      migrated = true;
+    }
+    if (!this.store.carts || typeof this.store.carts !== 'object') {
+      this.store.carts = {};
+      migrated = true;
+    }
+
+    const adminEmail = emailNorm(process.env.ADMIN_EMAIL || 'admin@dakshayini.local');
+    const existingAdmin = this.store.users.find(u => u.email === adminEmail);
+    if (!existingAdmin) {
+      const password = process.env.ADMIN_PASSWORD || 'ChangeThisAdminPassword123!';
+      if (password.length < 12 && process.env.NODE_ENV === 'production') {
+        throw new Error('ADMIN_PASSWORD must be at least 12 characters in production.');
+      }
+      this.store.users.push({
+        id: uid(),
+        name: clean(process.env.ADMIN_NAME || 'Store Administrator', 80),
+        email: adminEmail,
+        phone: '',
+        passwordHash: await bcrypt.hash(password, 12),
+        role: 'admin',
+        active: true,
+        tokenVersion: 1,
+        addresses: [],
+        businessProfile: null,
+        supportNotes: '',
+        createdAt: now(),
+        updatedAt: now()
+      });
+      migrated = true;
+      if (!options.silent) console.log(`Seeded admin account: ${adminEmail}`);
+    }
+
+    if (migrated) {
+      await this.save();
+    }
+    return this.store;
+  }
+
+  recordAudit({ actor, action, entityType, entityId, summary, meta = {} }) {
+    this.store.auditLogs.unshift({
+      id: uid(),
+      actorId: actor?.id || 'system',
+      actorEmail: actor?.email || 'system',
+      actorRole: actor?.role || 'system',
+      action: clean(action, 80),
+      entityType: clean(entityType, 60),
+      entityId: clean(entityId, 80),
+      summary: clean(summary, 280),
+      meta,
+      createdAt: now()
+    });
+    if (this.store.auditLogs.length > 1000) {
+      this.store.auditLogs.length = 1000;
+    }
+  }
+
+  recordStockMovement({ productId, variantId, productName, variantLabel, delta, previousStock, newStock, reason, note = '', actor, orderId = '' }) {
+    this.store.inventoryMovements.unshift({
+      id: uid(),
+      productId,
+      variantId: variantId || '',
+      productName: clean(productName, 120),
+      variantLabel: clean(variantLabel || '', 60),
+      delta: Number(delta),
+      previousStock: Number(previousStock),
+      newStock: Number(newStock),
+      reason: clean(reason, 60),
+      note: clean(note, 240),
+      orderId: clean(orderId, 80),
+      actorId: actor?.id || 'system',
+      actorEmail: actor?.email || 'system',
+      createdAt: now()
+    });
+    if (this.store.inventoryMovements.length > 2000) {
+      this.store.inventoryMovements.length = 2000;
+    }
+  }
+
+  recordNotification({ channel, recipient, subject, body, status = 'Not Configured', orderId = '' }) {
+    this.store.notifications.unshift({
+      id: uid(),
+      channel: clean(channel, 30),
+      recipient: clean(recipient, 160),
+      subject: clean(subject, 160),
+      body: clean(body, 500),
+      status: clean(status, 40),
+      orderId: clean(orderId, 80),
+      createdAt: now()
+    });
+    if (this.store.notifications.length > 500) {
+      this.store.notifications.length = 500;
+    }
+  }
+}
+
+const storeManager = new StoreManager();
+
+module.exports = {
+  storeManager,
+  defaultSettingsFromEnv,
+  normaliseExistingProduct
+};

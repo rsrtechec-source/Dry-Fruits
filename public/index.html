@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#4b1018">
+  <meta id="metaDescription" name="description" content="Shop premium dry fruits, nuts, dates, berries, seeds, gift boxes and wholesale dry fruits at Dakshayini Dry Fruits.">
+  <title>Dakshayini Dry Fruits | Premium Indian Dry Fruits, Dates &amp; Gift Hampers</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#storefront">Skip to content</a>
+
+  <div class="topbar">
+    <div class="topbar-inner wrap">
+      <div class="topbar-contact" id="topbarContact">
+        <span>☎ <span id="topPhone">Contact pending setup</span></span>
+        <span>✉ <span id="topEmail">Email pending setup</span></span>
+      </div>
+      <div class="topbar-note">
+        <a href="#/track-order" style="text-decoration:underline;margin-right:12px">Track Order</a>
+        A little goodness in every handful <span>✦</span>
+      </div>
+    </div>
+  </div>
+
+  <header class="site-header">
+    <div class="nav wrap">
+      <a class="brand" href="#/" aria-label="Dakshayini Dry Fruits home">
+        <span class="brand-mark" aria-hidden="true"><span>DD</span><small>PURE<br>GOODNESS</small></span>
+        <span class="brand-copy"><strong>Dakshayini</strong><em>DRY FRUITS &amp; NUTS</em></span>
+      </a>
+      <button class="mobile-menu" id="mobileMenu" aria-label="Toggle navigation" aria-expanded="false" aria-controls="mainNav">☰</button>
+      <nav id="mainNav" class="main-nav" aria-label="Main navigation">
+        <a href="#/">Home</a>
+        <a href="#/shop">Shop All</a>
+        <a href="#/category/gift-boxes">Gift Boxes</a>
+        <a href="#/bulk">Bulk &amp; Wholesale</a>
+        <a href="#/about">Our Story</a>
+        <a href="#/track-order">Track Order</a>
+        <a href="#/contact">Contact</a>
+      </nav>
+      <div class="nav-actions">
+        <button class="icon-btn" id="searchToggle" title="Search products" aria-label="Toggle product search" aria-expanded="false" aria-controls="searchBar">⌕</button>
+        <a class="icon-btn" href="#/wishlist" id="wishlistNavBtn" title="Wishlist" aria-label="Wishlist">
+          <span aria-hidden="true">♡</span>
+          <span id="wishlistBadge" class="count-pill hidden">0</span>
+        </a>
+        <button class="icon-btn account-btn" id="accountBtn" title="My account" aria-label="My account">
+          <span aria-hidden="true">♙</span>
+          <span id="accountBadge" class="account-badge hidden"></span>
+        </button>
+        <button class="cart-btn" id="cartBtn" aria-label="Open shopping bag">Bag <span id="cartCount">0</span></button>
+      </div>
+    </div>
+    <div id="searchBar" class="search-bar wrap hidden" role="search">
+      <input id="searchInput" type="search" aria-label="Search products" placeholder="Search California almonds, Medjool dates, makhana, SKU...">
+      <button id="searchClear" class="btn btn-outline hidden" type="button">Clear</button>
+      <button id="searchGo" class="btn btn-dark" type="button">Search</button>
+    </div>
+  </header>
+
+  <main id="storefront">
+    <section id="home" class="hero">
+      <div class="hero-pattern" aria-hidden="true"></div>
+      <div class="hero-content wrap">
+        <div class="hero-copy">
+          <span class="eyebrow"><i></i> <span id="heroEyebrow">CAREFULLY SELECTED • THOUGHTFULLY PACKED</span></span>
+          <h1 id="heroTitle">Goodness that<br><span>brings us together.</span></h1>
+          <p id="heroSubtitle">Discover delicious dry fruits, nourishing seeds and beautiful gift hampers, selected for the moments that matter.</p>
+          <div class="hero-buttons">
+            <a class="btn btn-gold" href="#/shop">Shop all 75+ selections <b>→</b></a>
+            <a class="text-link light" href="#/bulk">Wholesale &amp; corporate gifting ↗</a>
+          </div>
+          <div class="hero-proof"><span>✦</span> 100g to 5kg Packs <span class="proof-dot">•</span> Retail &amp; B2B Wholesale</div>
+        </div>
+        <div class="hero-art" aria-label="Illustration of assorted nuts and dry fruits">
+          <div class="hero-orbit orbit-one"></div>
+          <div class="hero-orbit orbit-two"></div>
+          <div class="hero-bowl">
+            <span class="nut n1">🌰</span><span class="nut n2">🥜</span><span class="nut n3">🫘</span><span class="nut n4">🍒</span>
+            <span class="nut n5">🌴</span><span class="nut n6">🌰</span><span class="nut n7">🫐</span><span class="nut n8">🥜</span>
+          </div>
+          <div class="hero-stamp"><strong>FRESH</strong><span>CURATED<br>SELECTION</span><b>✦</b></div>
+          <div class="floating-leaf leaf-a">✦</div>
+          <div class="floating-leaf leaf-b">✧</div>
+          <div class="hero-caption">A deliciously<br>better everyday.</div>
+        </div>
+      </div>
+      <div class="hero-bottom" aria-hidden="true">
+        <span>PACKED WITH CARE</span><span>RETAIL &amp; WHOLESALE</span><span>MADE FOR SHARING</span>
+      </div>
+    </section>
+
+    <section class="category-section section wrap" id="categories">
+      <div class="section-heading centered">
+        <span class="eyebrow dark-eyebrow">FIND YOUR FAVOURITE</span>
+        <h2>Explore our <em>categories</em></h2>
+        <p>A little something for every craving, recipe and celebration.</p>
+      </div>
+      <div id="categoryGrid" class="category-grid"></div>
+    </section>
+
+    <section id="products" class="section products-section">
+      <div class="wrap">
+        <div class="section-heading heading-row">
+          <div>
+            <span class="eyebrow dark-eyebrow">HANDPICKED FOR YOU</span>
+            <h2>Our <em>collection</em></h2>
+            <p id="catalogSubtitle">Explore our nuts, dates, berries, seeds and curated gift hampers.</p>
+          </div>
+          <div class="catalog-controls">
+            <label class="sr-only" for="sortSelect">Sort products</label>
+            <select id="sortSelect" class="sort-select" aria-label="Sort products">
+              <option value="">Sort: Featured</option>
+              <option value="popularity">Sort: Popularity</option>
+              <option value="price-asc">Price: Low to High</option>
+              <option value="price-desc">Price: High to Low</option>
+              <option value="newest">Newest First</option>
+              <option value="name">Name: A to Z</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="filter-toolbar">
+          <div class="filter-row" id="filterRow" role="tablist" aria-label="Category filter">
+            <button class="filter-chip active" data-category="">All products</button>
+          </div>
+          <div class="quick-filters" id="quickFilters">
+            <button class="filter-pill" data-quick="featured" type="button">Featured</button>
+            <button class="filter-pill" data-quick="newArrival" type="button">New Arrivals</button>
+            <button class="filter-pill" data-quick="bestSeller" type="button">Best Sellers</button>
+            <button class="filter-pill" data-quick="inStock" type="button">In Stock</button>
+          </div>
+        </div>
+
+        <div id="activeFilterBanner" class="active-filter-banner hidden"></div>
+        <div id="productGrid" class="product-grid">
+          <div class="skeleton-card"></div><div class="skeleton-card"></div><div class="skeleton-card"></div><div class="skeleton-card"></div>
+        </div>
+        <div id="catalogPagination" class="catalog-pagination"></div>
+      </div>
+    </section>
+
+    <section class="gift-feature section wrap">
+      <div class="gift-art" aria-hidden="true">
+        <div class="gift-box"><div class="gift-ribbon"></div><span>WITH<br>LOVE</span></div>
+        <div class="gift-sprig">✦</div>
+        <div class="gift-circle">A GIFT<br>OF GOODNESS</div>
+      </div>
+      <div class="gift-copy">
+        <span class="eyebrow dark-eyebrow">MAKE EVERY MOMENT SPECIAL</span>
+        <h2>Gifts that say<br><em>you care.</em></h2>
+        <p>Celebrate weddings, festivals and corporate milestones with thoughtfully curated dry-fruit hampers. Request custom assortments or wholesale quotes online.</p>
+        <div class="gift-actions">
+          <a href="#/category/gift-boxes" class="btn btn-maroon">Explore gift boxes <b>→</b></a>
+          <a href="#/bulk" class="text-link">Corporate &amp; wholesale portal ↗</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="about" class="about-section section">
+      <div class="wrap about-inner">
+        <div>
+          <span class="eyebrow">A NOTE FROM DAKSHAYINI</span>
+          <h2>Simple goodness.<br><em>Beautifully shared.</em></h2>
+        </div>
+        <div>
+          <p id="storyText">We believe the best moments are often shared over something delicious. Dakshayini Dry Fruits brings together a considered selection of nuts, dates, berries, seeds and gifting favourites for your home, your guests and the people you love.</p>
+          <p id="storyUnverifiedNote" class="small-note hidden">Store story and sourcing details are pending owner verification.</p>
+          <div style="margin-top:16px"><a class="text-link light" href="#/about">Read more about Dakshayini ↗</a></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="benefits wrap section">
+      <div class="benefit"><span>✦</span><div><strong>Carefully selected</strong><small>Quality-led product curation</small></div></div>
+      <div class="benefit"><span>♧</span><div><strong>Packed with care</strong><small>100g to 5kg food-grade packs</small></div></div>
+      <div class="benefit"><span>➤</span><div><strong>Transparent delivery</strong><small id="benefitDispatch">Shipping rules shown at checkout</small></div></div>
+      <div class="benefit"><span>♡</span><div><strong>B2B &amp; Retail Support</strong><small>Custom quotes &amp; order tracking</small></div></div>
+    </section>
+
+    <section id="bulk" class="bulk-section section">
+      <div class="wrap bulk-grid">
+        <div class="bulk-copy">
+          <span class="eyebrow dark-eyebrow">FOR OFFICES, EVENTS &amp; RESELLERS</span>
+          <h2>Looking for a<br><em>bigger order?</em></h2>
+          <p>Tell us what you need or open our dedicated Wholesale &amp; Bulk Portal for tiered ₹/kg pricing and instant quotation requests.</p>
+          <div class="bulk-points">
+            <span>✓ Custom quantities &amp; MOQs</span>
+            <span>✓ Event &amp; festive gifting</span>
+            <span>✓ Wholesale GST billing</span>
+          </div>
+          <div style="margin-top:20px"><a class="btn btn-maroon" href="#/bulk">Open Wholesale &amp; Bulk Portal →</a></div>
+        </div>
+        <form class="form-card" id="bulkForm">
+          <h3>Quick bulk enquiry</h3>
+          <p>Share a few details and our team will get back to you.</p>
+          <div class="form-row">
+            <label>Your name<input name="name" required minlength="2" placeholder="Full name"></label>
+            <label>Phone number<input name="phone" required placeholder="10-digit mobile"></label>
+          </div>
+          <label>Email address<input name="email" required type="email" placeholder="you@example.com"></label>
+          <label>Business / organisation<input name="businessName" placeholder="Company or event name"></label>
+          <div class="form-row">
+            <label>Approx. quantity<input name="quantity" placeholder="e.g. 50 gift boxes"></label>
+            <label>Requirement
+              <select name="requirement">
+                <option value="">Select type</option>
+                <option>Corporate gifting</option>
+                <option>Wedding / event</option>
+                <option>Wholesale / reseller</option>
+                <option>Other</option>
+              </select>
+            </label>
+          </div>
+          <label>Message<textarea name="message" rows="3" placeholder="Products, delivery date, budget range..."></textarea></label>
+          <button class="btn btn-gold full-btn" type="submit">Send enquiry →</button>
+          <div class="form-feedback" id="bulkFeedback" aria-live="polite"></div>
+        </form>
+      </div>
+    </section>
+
+    <section id="faq" class="faq-section section wrap">
+      <div class="faq-layout">
+        <div>
+          <div class="section-heading">
+            <span class="eyebrow dark-eyebrow">ANSWERS &amp; DETAILS</span>
+            <h2>Frequently asked <em>questions</em></h2>
+            <p>Everything you need to know about ordering, packaging and support.</p>
+          </div>
+          <div id="faqList" class="faq-list"></div>
+          <div id="locationsBlock" class="locations-block hidden">
+            <h3>Store locations</h3>
+            <div id="locationsList" class="locations-grid"></div>
+          </div>
+        </div>
+        <aside class="newsletter-card">
+          <span class="eyebrow">SEASONAL UPDATES</span>
+          <h3>Stay in the loop for festive hampers &amp; fresh batches.</h3>
+          <p>Receive occasional store updates and seasonal hamper announcements. No spam.</p>
+          <form id="newsletterForm">
+            <label>Name (optional)<input name="name" placeholder="Your name"></label>
+            <label>Email address<input name="email" type="email" required placeholder="you@example.com"></label>
+            <button class="btn btn-gold full-btn" type="submit">Subscribe →</button>
+            <div class="form-feedback" id="newsletterFeedback" aria-live="polite"></div>
+          </form>
+        </aside>
+      </div>
+    </section>
+
+    <section id="contact" class="contact-section section wrap">
+      <div class="section-heading centered">
+        <span class="eyebrow dark-eyebrow">LET'S TALK</span>
+        <h2>We’re happy to <em>help.</em></h2>
+        <p>Questions about a product, order or hamper? Send us a message.</p>
+      </div>
+      <div class="contact-grid">
+        <div class="contact-details">
+          <div id="contactSetupNotice" class="setup-notice hidden">Store contact details are currently awaiting owner verification.</div>
+          <div class="contact-item"><span>☎</span><div><small>CALL US</small><strong id="contactPhone">Pending owner setup</strong></div></div>
+          <div class="contact-item"><span>✉</span><div><small>EMAIL</small><strong id="contactEmail">Pending owner setup</strong></div></div>
+          <div class="contact-item"><span>⌖</span><div><small>STORE ADDRESS</small><strong id="contactAddress">Pending owner setup</strong></div></div>
+          <div class="contact-item"><span>◷</span><div><small>BUSINESS HOURS</small><strong id="contactHours">Pending owner setup</strong></div></div>
+          <a id="whatsappLink" class="btn btn-maroon hidden" href="#" target="_blank" rel="noopener">Chat on WhatsApp ↗</a>
+        </div>
+        <form id="contactForm" class="contact-form">
+          <div class="form-row">
+            <label>Name<input name="name" required minlength="2" placeholder="Your name"></label>
+            <label>Email<input name="email" required type="email" placeholder="Your email"></label>
+          </div>
+          <label>Phone<input name="phone" placeholder="Optional phone number"></label>
+          <label>Subject<input name="subject" placeholder="How can we help?"></label>
+          <label>Message<textarea name="message" required minlength="5" rows="4" placeholder="Write your message..."></textarea></label>
+          <button class="btn btn-maroon" type="submit">Send message →</button>
+          <div class="form-feedback" id="contactFeedback" aria-live="polite"></div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <section id="pageView" class="page-view hidden" aria-live="polite"></section>
+  <section id="adminApp" class="admin-app hidden" aria-label="Store administrator dashboard"></section>
+
+  <footer class="site-footer">
+    <div class="wrap footer-main">
+      <div class="footer-brand">
+        <a class="brand brand-footer" href="#/">
+          <span class="brand-mark" aria-hidden="true"><span>DD</span><small>PURE<br>GOODNESS</small></span>
+          <span class="brand-copy"><strong>Dakshayini</strong><em>DRY FRUITS &amp; NUTS</em></span>
+        </a>
+        <p>Goodness worth sharing. Explore our selection of nuts, dates, berries, seeds, gift hampers and wholesale dry fruits.</p>
+        <div class="footer-links-inline">
+          <a id="footerWhatsApp" class="footer-contact-link hidden" href="#" target="_blank" rel="noopener">WhatsApp our team ↗</a>
+          <a id="footerInstagram" class="footer-contact-link hidden" href="#" target="_blank" rel="noopener">Instagram ↗</a>
+          <a id="footerFacebook" class="footer-contact-link hidden" href="#" target="_blank" rel="noopener">Facebook ↗</a>
+        </div>
+      </div>
+      <div>
+        <h4>SHOP CATEGORIES</h4>
+        <a href="#/shop">Shop All Products</a>
+        <a href="#/category/nuts-dry-fruits">Nuts &amp; Dry Fruits</a>
+        <a href="#/category/dates">Dates</a>
+        <a href="#/category/exclusives">Dakshayini Exclusives</a>
+        <a href="#/category/berries">Berries</a>
+        <a href="#/category/seeds-more">Seeds &amp; More</a>
+        <a href="#/category/gift-boxes">Premium Gift Boxes</a>
+      </div>
+      <div>
+        <h4>CUSTOMER &amp; B2B</h4>
+        <a href="#/account">My Account</a>
+        <a href="#/orders">My Orders</a>
+        <a href="#/track-order">Order Tracking</a>
+        <a href="#/wishlist">Wishlist</a>
+        <a href="#/cart">Shopping Cart</a>
+        <a href="#/checkout">Checkout</a>
+        <a href="#/bulk">Bulk &amp; Wholesale Portal</a>
+        <a href="#/login">Sign In</a> / <a href="#/register" style="display:inline">Register</a>
+      </div>
+      <div>
+        <h4>POLICIES &amp; INFO</h4>
+        <a href="#/about">About Us</a>
+        <a href="#/contact">Contact Us</a>
+        <a href="#/faq">FAQ</a>
+        <a href="#/shipping-policy">Shipping Policy</a>
+        <a href="#/return-policy">Return &amp; Refund Policy</a>
+        <a href="#/privacy-policy">Privacy Policy</a>
+        <a href="#/terms">Terms &amp; Conditions</a>
+        <span class="footer-small" id="footerEmail" style="margin-top:10px">Email pending setup</span>
+        <button class="admin-link" id="adminLoginBtn" type="button">Store administrator</button>
+      </div>
+    </div>
+    <div class="footer-bottom wrap">
+      <span>© <span id="yearNow"></span> Dakshayini Dry Fruits. All rights reserved.</span>
+      <span>Built for Indian homes &amp; wholesale buyers <b>✦</b></span>
+    </div>
+  </footer>
+
+  <div id="stickyCartBar" class="sticky-cart-bar hidden">
+    <span id="stickyCartText">0 item(s) in bag</span>
+    <div style="display:flex;gap:8px">
+      <a class="btn btn-gold btn-sm" href="#/cart">View Cart</a>
+      <button type="button" class="btn btn-outline btn-sm" id="stickyCheckoutBtn" style="background:#fff">Checkout →</button>
+    </div>
+  </div>
+
+  <div id="modalOverlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modalHeading">
+    <div class="modal-card" id="modalCard">
+      <button class="modal-close" id="modalClose" aria-label="Close modal">×</button>
+      <div id="modalContent"></div>
+    </div>
+  </div>
+
+  <aside id="cartDrawer" class="cart-drawer" aria-label="Shopping bag">
+    <div class="drawer-head">
+      <div><span class="eyebrow dark-eyebrow">YOUR SELECTION</span><h3>Shopping bag</h3></div>
+      <button id="cartClose" class="modal-close" aria-label="Close shopping bag">×</button>
+    </div>
+    <div id="cartItems" class="cart-items"></div>
+    <div id="cartSummary" class="cart-summary"></div>
+  </aside>
+  <div id="drawerShade" class="drawer-shade"></div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="/app.js" defer></script>
+  <script src="/pages.js" defer></script>
+  <script src="/admin.js" defer></script>
+</body>
+</html>

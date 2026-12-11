@@ -1,0 +1,16 @@
+DAKSHAYINI DRY FRUITS — QUICK START
+
+1. Extract this ZIP.
+2. Open the dakshayini-dry-fruits folder in VS Code.
+3. Install Node.js 20 or later.
+4. In the terminal run:
+   Copy-Item .env.example .env
+   npm install
+   npm start
+5. Open http://localhost:3000
+6. Open http://localhost:3000/#admin for the store dashboard.
+7. Change the admin credentials and JWT_SECRET in .env before using the project beyond a local demo.
+
+Read README.md for full steps and ANTIGRAVITY_MASTER_PROMPT.md for the complete Google Antigravity build prompt.
+
+The catalogue/prices are demo data. Contact details and legal policies are placeholders. UPI is manual/pending confirmation; no payment gateway has been connected.
