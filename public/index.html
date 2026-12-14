@@ -45,16 +45,37 @@
         <a href="#/contact">Contact</a>
       </nav>
       <div class="nav-actions">
-        <button class="icon-btn" id="searchToggle" title="Search products" aria-label="Toggle product search" aria-expanded="false" aria-controls="searchBar">⌕</button>
-        <a class="icon-btn" href="#/wishlist" id="wishlistNavBtn" title="Wishlist" aria-label="Wishlist">
-          <span aria-hidden="true">♡</span>
+        <button class="icon-btn" id="searchToggle" type="button" title="Search products" aria-label="Toggle product search" aria-expanded="false" aria-controls="searchBar">
+          <svg class="nav-svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <path d="m21 21-4.3-4.3"></path>
+          </svg>
+        </button>
+        <a class="icon-btn" href="#/wishlist" id="wishlistNavBtn" title="My Wishlist" aria-label="My Wishlist">
+          <svg class="nav-svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path>
+          </svg>
           <span id="wishlistBadge" class="count-pill hidden">0</span>
         </a>
-        <button class="icon-btn account-btn" id="accountBtn" title="My account" aria-label="My account">
-          <span aria-hidden="true">♙</span>
-          <span id="accountBadge" class="account-badge hidden"></span>
+        <div class="account-menu-wrap" id="accountMenuWrap">
+          <button class="icon-btn account-btn" id="accountBtn" type="button" title="Account menu" aria-label="Customer account menu" aria-haspopup="true" aria-expanded="false" aria-controls="accountMenu">
+            <svg class="nav-svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path>
+              <circle cx="12" cy="7" r="4"></circle>
+            </svg>
+            <span id="accountBadge" class="account-badge hidden"></span>
+          </button>
+          <div class="account-menu hidden" id="accountMenu" role="menu" aria-label="Customer account options"></div>
+        </div>
+        <button class="cart-btn" id="cartBtn" type="button" aria-label="Open shopping cart">
+          <svg class="cart-svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="8" cy="21" r="1"></circle>
+            <circle cx="19" cy="21" r="1"></circle>
+            <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"></path>
+          </svg>
+          <span class="cart-btn-label">Cart</span>
+          <span id="cartCount" class="cart-count">0</span>
         </button>
-        <button class="cart-btn" id="cartBtn" aria-label="Open shopping bag">Bag <span id="cartCount">0</span></button>
       </div>
     </div>
     <div id="searchBar" class="search-bar wrap hidden" role="search">
@@ -343,7 +364,7 @@
   </footer>
 
   <div id="stickyCartBar" class="sticky-cart-bar hidden">
-    <span id="stickyCartText">0 item(s) in bag</span>
+    <span id="stickyCartText">0 item(s) in cart</span>
     <div style="display:flex;gap:8px">
       <a class="btn btn-gold btn-sm" href="#/cart">View Cart</a>
       <button type="button" class="btn btn-outline btn-sm" id="stickyCheckoutBtn" style="background:#fff">Checkout →</button>
@@ -357,10 +378,10 @@
     </div>
   </div>
 
-  <aside id="cartDrawer" class="cart-drawer" aria-label="Shopping bag">
+  <aside id="cartDrawer" class="cart-drawer" aria-label="Shopping cart">
     <div class="drawer-head">
-      <div><span class="eyebrow dark-eyebrow">YOUR SELECTION</span><h3>Shopping bag</h3></div>
-      <button id="cartClose" class="modal-close" aria-label="Close shopping bag">×</button>
+      <div><span class="eyebrow dark-eyebrow">YOUR SELECTION</span><h3>Shopping cart</h3></div>
+      <button id="cartClose" class="modal-close" aria-label="Close shopping cart">×</button>
     </div>
     <div id="cartItems" class="cart-items"></div>
     <div id="cartSummary" class="cart-summary"></div>

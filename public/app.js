@@ -133,7 +133,7 @@ function updateCartCount() {
   if (bar) {
     bar.classList.toggle('hidden', count === 0 || location.hash === '#admin' || location.hash === '#/admin');
     const txt = $('#stickyCartText');
-    if (txt) txt.textContent = `${count} item(s) in bag`;
+    if (txt) txt.textContent = `${count} item(s) in cart`;
   }
 }
 
@@ -188,16 +188,72 @@ function productBg(categoryId) {
   })[categoryId] || '#efe6d7';
 }
 
+function renderAccountMenu() {
+  const menu = $('#accountMenu');
+  if (!menu) return;
+  const isStaff = state.user && ['owner', 'admin', 'staff'].includes(state.user.role);
+  if (state.user) {
+    menu.innerHTML = `
+      <div class="account-menu-head">
+        <strong>${esc(state.user.name || 'Customer')}</strong>
+        <small>${esc(state.user.email || '')}</small>
+      </div>
+      <button type="button" class="account-menu-item" role="menuitem" data-acct-action="account">My Account <span>→</span></button>
+      <button type="button" class="account-menu-item" role="menuitem" data-acct-action="orders">My Orders <span>→</span></button>
+      <a class="account-menu-item" role="menuitem" href="#/wishlist" data-acct-link>My Wishlist <span>♡</span></a>
+      ${isStaff ? '<a class="account-menu-item" role="menuitem" href="#admin" data-acct-link>Admin Dashboard <span>↗</span></a>' : ''}
+      <hr class="account-menu-divider">
+      <button type="button" class="account-menu-item danger" role="menuitem" data-acct-action="logout">Logout <span>↗</span></button>
+    `;
+  } else {
+    menu.innerHTML = `
+      <div class="account-menu-head">
+        <strong>Customer Account</strong>
+        <small>Sign in for orders &amp; saved addresses</small>
+      </div>
+      <button type="button" class="account-menu-item" role="menuitem" data-acct-action="login">Login <span>→</span></button>
+      <button type="button" class="account-menu-item" role="menuitem" data-acct-action="register">Register <span>→</span></button>
+      <hr class="account-menu-divider">
+      <button type="button" class="account-menu-item" role="menuitem" data-acct-action="account">My Account <span>→</span></button>
+      <button type="button" class="account-menu-item" role="menuitem" data-acct-action="orders">My Orders <span>→</span></button>
+      <a class="account-menu-item" role="menuitem" href="#/wishlist" data-acct-link>My Wishlist <span>♡</span></a>
+    `;
+  }
+}
+
+function closeAccountMenu() {
+  const menu = $('#accountMenu');
+  const btn = $('#accountBtn');
+  if (menu) menu.classList.add('hidden');
+  if (btn) btn.setAttribute('aria-expanded', 'false');
+}
+
+function toggleAccountMenu() {
+  const menu = $('#accountMenu');
+  const btn = $('#accountBtn');
+  if (!menu || !btn) return;
+  renderAccountMenu();
+  const isOpen = menu.classList.toggle('hidden') === false;
+  btn.setAttribute('aria-expanded', String(isOpen));
+  if (isOpen) {
+    const firstItem = menu.querySelector('[role="menuitem"]');
+    if (firstItem) firstItem.focus();
+  }
+}
+
 function updateAccountIndicator() {
   const badge = $('#accountBadge');
-  if (!badge) return;
-  if (state.user) {
-    badge.classList.remove('hidden');
-    $('#accountBtn').title = `Signed in as ${state.user.name}`;
-  } else {
-    badge.classList.add('hidden');
-    $('#accountBtn').title = 'My account';
+  const btn = $('#accountBtn');
+  if (badge) {
+    if (state.user) {
+      badge.classList.remove('hidden');
+      if (btn) btn.title = `Signed in as ${state.user.name}`;
+    } else {
+      badge.classList.add('hidden');
+      if (btn) btn.title = 'Account menu';
+    }
   }
+  renderAccountMenu();
 }
 
 function renderCategories() {
@@ -670,7 +726,7 @@ function renderCart() {
   const box = $('#cartItems');
   const summaryEl = $('#cartSummary');
   if (!state.cart.length) {
-    box.innerHTML = '<div class="cart-empty">Your bag is waiting for something delicious.<br><br><a class="text-link" href="#/shop" id="continueShopping">Continue shopping →</a></div>';
+    box.innerHTML = '<div class="cart-empty">Your cart is waiting for something delicious.<br><br><a class="text-link" href="#/shop" id="continueShopping">Continue shopping →</a></div>';
     summaryEl.innerHTML = '';
     return;
   }
@@ -715,10 +771,13 @@ function renderCart() {
     ${tax > 0 ? `<div class="summary-row"><span>Tax</span><strong>${currency(tax)}</strong></div>` : ''}
     <div class="summary-row"><span>Estimated delivery</span><strong>${shipping ? currency(shipping) : 'FREE'}</strong></div>
     <div class="summary-row summary-total"><span>Total</span><strong>${currency(total)}</strong></div>
-    <div style="font-size:11px;color:var(--muted);margin-top:6px">
-      ${shipping ? `Add ${currency(Math.max(0, threshold - (subtotal - discount)))} more for free shipping.` : 'Free shipping unlocked!'}
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:6px">
+      <span style="font-size:11px;color:var(--muted)">
+        ${shipping ? `Add ${currency(Math.max(0, threshold - (subtotal - discount)))} more for free shipping.` : 'Free shipping unlocked!'}
+      </span>
+      <button type="button" class="text-link" id="clearCartBtn" style="font-size:11px">Clear cart</button>
     </div>
-    <button class="btn btn-maroon" type="button" id="checkoutBtn">Continue to checkout →</button>
+    <button class="btn btn-maroon" type="button" id="checkoutBtn">Proceed to checkout →</button>
   `;
 }
 
@@ -1391,6 +1450,14 @@ $('#cartItems').addEventListener('click', e => {
 
 $('#cartSummary').addEventListener('click', e => {
   if (e.target.closest('#checkoutBtn')) openCheckout();
+  if (e.target.closest('#clearCartBtn')) {
+    state.cart = [];
+    state.couponCode = '';
+    state.cartValidation = null;
+    saveCart();
+    renderCart();
+    showToast('Shopping cart cleared.');
+  }
   if (e.target.closest('#applyCouponBtn')) {
     state.couponCode = ($('#couponInput').value || '').trim().toUpperCase();
     validateAndRenderCart();
@@ -1399,7 +1466,48 @@ $('#cartSummary').addEventListener('click', e => {
 
 $('#modalClose').addEventListener('click', closeModal);
 $('#modalOverlay').addEventListener('click', e => { if (e.target.id === 'modalOverlay') closeModal(); });
-$('#accountBtn').addEventListener('click', () => showAccount('orders'));
+$('#accountBtn').addEventListener('click', e => {
+  e.stopPropagation();
+  toggleAccountMenu();
+});
+$('#accountMenu').addEventListener('click', async e => {
+  const link = e.target.closest('[data-acct-link]');
+  if (link) {
+    closeAccountMenu();
+    return;
+  }
+  const btn = e.target.closest('[data-acct-action]');
+  if (!btn) return;
+  const action = btn.dataset.acctAction;
+  closeAccountMenu();
+  if (action === 'login') showAuth('login');
+  else if (action === 'register') showAuth('register');
+  else if (action === 'account') showAccount('profile');
+  else if (action === 'orders') showAccount('orders');
+  else if (action === 'logout') {
+    await logoutUser();
+    showToast('You have been signed out.');
+    if (location.hash === '#admin' || location.hash === '#/admin') handleHashRoute();
+  }
+});
+$('#accountMenu').addEventListener('keydown', e => {
+  const items = $$('[role="menuitem"]', $('#accountMenu'));
+  if (!items.length) return;
+  const idx = items.indexOf(document.activeElement);
+  if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    items[(idx + 1) % items.length].focus();
+  } else if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    items[(idx - 1 + items.length) % items.length].focus();
+  } else if (e.key === 'Escape') {
+    closeAccountMenu();
+    $('#accountBtn').focus();
+  }
+});
+document.addEventListener('click', e => {
+  if (!e.target.closest('#accountMenuWrap')) closeAccountMenu();
+});
 $('#adminLoginBtn').addEventListener('click', () => { location.hash = '#admin'; });
 
 $('#searchToggle').addEventListener('click', () => {
@@ -1446,6 +1554,7 @@ $$('a[href^="#policy-"]').forEach(a => a.addEventListener('click', e => {
 }));
 
 function handleHashRoute() {
+  closeAccountMenu();
   const hash = location.hash || '#/';
   if (hash === '#admin' || hash === '#/admin') {
     $('#pageView').classList.add('hidden');
@@ -1472,10 +1581,12 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
     closeModal();
     closeCart();
+    closeAccountMenu();
   }
 });
 
 $('#yearNow').textContent = new Date().getFullYear();
+updateAccountIndicator();
 updateCartCount();
 updateWishlistBadge();
 renderCart();
