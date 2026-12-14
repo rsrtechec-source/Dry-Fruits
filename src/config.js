@@ -94,7 +94,7 @@ function getConfig() {
   const isProd = process.env.NODE_ENV === 'production';
   const jwtSecret = process.env.JWT_SECRET || 'development-only-change-this-secret';
   if (isProd && (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32)) {
-    throw new Error('Set JWT_SECRET to a random secret of at least 32 characters in production.');
+    throw new Error('Set JWT_SECRET to a random secret of at least 32 characters in production (Render Dashboard -> Environment -> Add JWT_SECRET).');
   }
   const rawCors = process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',').map(s => s.trim()).filter(Boolean) : [];
   const frontendUrl = clean(process.env.FRONTEND_URL || '', 300);
