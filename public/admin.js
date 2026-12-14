@@ -861,18 +861,7 @@
         </div>
       </div>
     `;
-    const downloadCsv = async (url, filename) => {
-      const headers = {};
-      if (state.token) headers.Authorization = `Bearer ${state.token}`;
-      const res = await fetch(url, { credentials: 'same-origin', headers });
-      if (!res.ok) { showToast('Export failed.'); return; }
-      const blob = await res.blob();
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = filename;
-      a.click();
-      URL.revokeObjectURL(a.href);
-    };
+    const downloadCsv = (url, filename) => downloadAuthedFile(url, filename);
     $('#dlOrdersCsv').addEventListener('click', () => {
       const qs = new URLSearchParams();
       if ($('#repFrom').value) qs.set('from', $('#repFrom').value);
@@ -1365,7 +1354,8 @@
   async function downloadAuthedFile(url, filename) {
     const headers = {};
     if (state.token) headers.Authorization = `Bearer ${state.token}`;
-    const res = await fetch(url, { credentials: 'same-origin', headers });
+    const target = typeof resolveApiUrl === 'function' ? resolveApiUrl(url) : url;
+    const res = await fetch(target, { credentials: 'same-origin', headers });
     if (!res.ok) { showToast('Download failed.'); return; }
     const blob = await res.blob();
     const a = document.createElement('a');

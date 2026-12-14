@@ -19,6 +19,7 @@ describe('Dakshayini Dry Fruits E-commerce API & E2E Tests', () => {
 
   before(async () => {
     tmpDir = await fsp.mkdtemp(path.join(os.tmpdir(), 'dky-test-'));
+    delete process.env.DATABASE_URL;
     process.env.NODE_ENV = 'test';
     process.env.JWT_SECRET = 'test-secret-with-more-than-32-characters-12345';
     process.env.ADMIN_EMAIL = 'admin@dakshayini.local';

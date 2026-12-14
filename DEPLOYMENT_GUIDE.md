@@ -9,8 +9,8 @@
    - Internal `connectionString` is wired automatically to `DATABASE_URL` on the web service.
 2. **`dakshayini-dry-fruits` (Render Web Service — `runtime: node`, `plan: free`)**
    - Serves both the Express REST API (`/api/*`) and the responsive customer/admin storefront (`public/`) on a single HTTPS origin (`SameSite=Lax` HttpOnly cookies + CSRF work seamlessly with zero cross-origin cookie blocking).
-   - **Build Command:** `npm ci && npx prisma generate && npx prisma migrate deploy`
-   - **Start Command:** `npm start`
+   - **Build Command:** `npm ci --include=dev && npx prisma generate`
+   - **Start Command:** `npx prisma migrate deploy && npm start` (runs forward Prisma migrations cleanly on startup on Render's Free plan)
    - **Health Check Path:** `/api/health` (verifies `SELECT 1` + product count against PostgreSQL)
    - **Catalog Photos & Uploads:** All 45+ catalog & category photos under `public/catalog/` are committed cleanly in Git, and uploaded admin Media Library images also store `binaryData` in PostgreSQL `media_assets` so images persist across container restarts even without a paid Render disk.
 
@@ -52,7 +52,7 @@ Values marked `sync: false` in `render.yaml` are never committed to Git and must
    - PostgreSQL database: `dakshayini-db`
    - Web service: `dakshayini-dry-fruits`
 4. Fill in the `sync: false` environment variables prompted during Blueprint creation (at minimum `ADMIN_EMAIL`, a strong `ADMIN_PASSWORD`, `FRONTEND_URL`, `CORS_ORIGIN`, and verified store details).
-5. Click **Apply** and wait for the initial build (`npm ci && npx prisma generate && npx prisma migrate deploy`) to complete cleanly.
+5. Click **Apply** and wait for the build (`npm ci --include=dev && npx prisma generate`) and startup migration (`npx prisma migrate deploy && npm start`) to complete cleanly.
 6. Verify your live deployment:
    - Open `https://<your-render-service>.onrender.com/api/health` and confirm `"status":"ok"` and `"database":{"engine":"postgresql","connected":true}`.
    - Open `https://<your-render-service>.onrender.com` to browse categories, product photography, search, cart, and checkout.
